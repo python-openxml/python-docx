@@ -355,8 +355,10 @@ class _Columns(Parented):
         self._parent = parent
         self._tbl = tbl
 
-    def __getitem__(self, idx: int):
-        """Provide indexed access, e.g. 'columns[0]'."""
+    def __getitem__(self, idx: int | slice) -> _Column | list[_Column]:
+        """Provide indexed access, e.g. 'columns[0]' or 'columns[0:2]'."""
+        if isinstance(idx, slice):
+            return [self[i] for i in range(*idx.indices(len(self)))]
         try:
             gridCol = self._gridCol_lst[idx]
         except IndexError:
