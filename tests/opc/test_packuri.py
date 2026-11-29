@@ -52,6 +52,9 @@ class DescribePackURI:
         for pack_uri, expected_idx in self.cases(expected_values):
             assert pack_uri.idx == expected_idx
 
+    def it_has_no_index_when_filename_ends_with_non_digits(self):
+        assert PackURI("/word/media/image1a.png").idx is None
+
     def it_can_calculate_membername(self):
         expected_values = (
             "",
