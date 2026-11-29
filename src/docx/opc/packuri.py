@@ -67,7 +67,7 @@ class PackURI(str):
         if not filename:
             return None
         name_part = posixpath.splitext(filename)[0]  # filename w/ext removed
-        match = self._filename_re.match(name_part)
+        match = self._filename_re.fullmatch(name_part)
         if match is None:
             return None
         if match.group(2):
