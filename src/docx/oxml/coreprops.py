@@ -262,8 +262,10 @@ class CT_CoreProperties(BaseOxmlElement):
         if not isinstance(value, dt.datetime):  # pyright: ignore[reportUnnecessaryIsInstance]
             tmpl = "property requires <type 'datetime.datetime'> object, got %s"
             raise ValueError(tmpl % type(value))
-        element = self._get_or_add(prop_name)
+        if value.utcoffset() is not None:
+            value = value.astimezone(dt.timezone.utc)
         dt_str = value.strftime("%Y-%m-%dT%H:%M:%SZ")
+        element = self._get_or_add(prop_name)
         element.text = dt_str
         if prop_name in ("created", "modified"):
             # These two require an explicit "xsi:type="dcterms:W3CDTF""

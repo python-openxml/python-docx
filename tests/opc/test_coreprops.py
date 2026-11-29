@@ -103,6 +103,22 @@ class DescribeCoreProperties:
                 "2005-04-03T02:01:00Z",
                 ' xsi:type="dcterms:W3CDTF"',
             ),
+            (
+                "created",
+                "dcterms:created",
+                dt.datetime(2024, 1, 1, 1, 15, tzinfo=dt.timezone(dt.timedelta(hours=8))),
+                "2023-12-31T17:15:00Z",
+                ' xsi:type="dcterms:W3CDTF"',
+            ),
+            (
+                "last_printed",
+                "cp:lastPrinted",
+                dt.datetime(
+                    2024, 2, 29, 23, 45, tzinfo=dt.timezone(-dt.timedelta(hours=3, minutes=30))
+                ),
+                "2024-03-01T03:15:00Z",
+                "",
+            ),
         ],
     )
     def it_can_change_the_date_property_values(
