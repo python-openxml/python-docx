@@ -634,6 +634,24 @@ class Describe_Columns:
         # -- it is indexable --
         assert all(type(columns[i]) is _Column for i in range(2))
 
+    def it_supports_slicing(self, table_: Mock):
+        columns = _Columns(
+            cast(
+                CT_Tbl,
+                element(
+                    "w:tbl/w:tblGrid/(w:gridCol{w:w=100},w:gridCol{w:w=200},w:gridCol{w:w=300})"
+                ),
+            ),
+            table_,
+        )
+
+        sliced = columns[0:2]
+
+        assert len(sliced) == 2
+        assert all(type(column) is _Column for column in sliced)
+        assert sliced[0].width.twips == 100
+        assert sliced[1].width.twips == 200
+
     def it_raises_on_indexed_access_out_of_range(self, table_: Mock):
         columns = _Columns(cast(CT_Tbl, element("w:tbl/w:tblGrid/(w:gridCol,w:gridCol)")), table_)
 
