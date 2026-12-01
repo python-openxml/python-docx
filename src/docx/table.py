@@ -414,18 +414,8 @@ class _Row(Parented):
             multiple times, one for each grid-cell being spanned. This approximates a row in a
             "uniform" table, where each row has a cell for each column in the table.
             """
-            # -- a cell comprising the second or later row of a vertical span is indicated by
-            # -- tc.vMerge="continue" (the default value of the `w:vMerge` attribute, when it is
-            # -- present in the XML). The `w:tc` element at the same grid-offset in the prior row
-            # -- is guaranteed to be the same width (gridSpan). So we can delegate content
-            # -- discovery to that prior-row `w:tc` element (recursively) until we arrive at the
-            # -- "root" cell -- for the vertical span.
-            if tc.vMerge == "continue":
-                yield from iter_tc_cells(tc._tc_above)  # pyright: ignore[reportPrivateUsage]
-                return
-
-            # -- Otherwise, vMerge is either "restart" or None, meaning this `tc` holds the actual
-            # -- content of the cell (whether it is vertically merged or not).
+            # -- Only the first row of a vertical span holds the cell content.
+            tc = tc.v_merge_origin
             cell = _Cell(tc, self.table)
             for _ in range(tc.grid_span):
                 yield cell

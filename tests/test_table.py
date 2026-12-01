@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
+import sys
+from io import BytesIO
 from typing import cast
 
 import pytest
 
+import docx
 from docx.document import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import (
@@ -519,6 +522,24 @@ class Describe_Cell:
         tc_.merge.assert_called_once_with(other_cell._tc)
         assert merged_cell._tc is merged_tc_
         assert merged_cell._parent is cell._parent
+
+    def it_can_merge_cells_across_more_rows_than_the_recursion_limit(self):
+        height = sys.getrecursionlimit() + 1
+        document = docx.Document()
+        table = document.add_table(rows=height, cols=2)
+        first = table.cell(0, 0)
+        bottom_left, bottom_right = table.rows[-1].cells
+        first.text, bottom_left.text, bottom_right.text = "first", "left", "right"
+
+        merged = first.merge(bottom_right)
+
+        expected_text = "first\nleft\nright"
+        assert merged.text == expected_text
+        assert bottom_left.merge(first).text == expected_text
+        stream = BytesIO()
+        document.save(stream)
+        restored = docx.Document(stream).tables[0]
+        assert [cell.text for cell in restored.rows[-1].cells] == [expected_text, expected_text]
 
     # fixtures -------------------------------------------------------
 

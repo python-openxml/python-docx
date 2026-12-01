@@ -179,7 +179,7 @@ class DescribeCT_Tc:
         start = 0 if height == 1 else 1
         end = start + height
 
-        tc._grow_to(width, height, None)
+        tc._grow_to(width, height)
 
         assert (
             _span_to_width_.call_args_list
