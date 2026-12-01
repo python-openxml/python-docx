@@ -440,11 +440,13 @@ class CT_Tc(BaseOxmlElement):
         This is one greater than the index of the bottom-most row of the span, similar
         to how a slice of the cell's rows would be specified.
         """
-        if self.vMerge is not None:
-            tc_below = self._tc_below
-            if tc_below is not None and tc_below.vMerge == ST_Merge.CONTINUE:
-                return tc_below.bottom
-        return self._tr_idx + 1
+        tc: CT_Tc = self
+        while tc.vMerge is not None:
+            tc_below = tc._tc_below
+            if tc_below is None or tc_below.vMerge != ST_Merge.CONTINUE:
+                break
+            tc = tc_below
+        return tc._tr_idx + 1
 
     def clear_content(self):
         """Remove all content elements, preserving `w:tcPr` element if present.
@@ -534,9 +536,15 @@ class CT_Tc(BaseOxmlElement):
     @property
     def top(self) -> int:
         """The top-most row index in the vertical span of this cell."""
-        if self.vMerge is None or self.vMerge == ST_Merge.RESTART:
-            return self._tr_idx
-        return self._tc_above.top
+        return self.v_merge_origin._tr_idx
+
+    @property
+    def v_merge_origin(self) -> CT_Tc:
+        """The top cell of this vertical span, or this cell if it is not merged."""
+        tc: CT_Tc = self
+        while tc.vMerge == ST_Merge.CONTINUE:
+            tc = tc._tc_above
+        return tc
 
     @property
     def vMerge(self) -> str | None:
@@ -572,28 +580,20 @@ class CT_Tc(BaseOxmlElement):
         if self.width and other_tc.width:
             self.width = Length(self.width + other_tc.width)
 
-    def _grow_to(self, width: int, height: int, top_tc: CT_Tc | None = None):
+    def _grow_to(self, width: int, height: int):
         """Grow this cell to `width` grid columns and `height` rows.
 
         This is accomplished by expanding horizontal spans and creating continuation
         cells to form vertical spans.
         """
 
-        def vMerge_val(top_tc: CT_Tc):
-            return (
-                ST_Merge.CONTINUE
-                if top_tc is not self
-                else None
-                if height == 1
-                else ST_Merge.RESTART
-            )
-
-        top_tc = self if top_tc is None else top_tc
-        self._span_to_width(width, top_tc, vMerge_val(top_tc))
-        if height > 1:
-            tc_below = self._tc_below
+        self._span_to_width(width, self, ST_Merge.RESTART if height > 1 else None)
+        tc: CT_Tc = self
+        for _ in range(height - 1):
+            tc_below = tc._tc_below
             assert tc_below is not None
-            tc_below._grow_to(width, height - 1, top_tc)
+            tc_below._span_to_width(width, self, ST_Merge.CONTINUE)
+            tc = tc_below
 
     def _insert_tcPr(self, tcPr: CT_TcPr) -> CT_TcPr:
         """Override default `._insert_tcPr()`."""
@@ -768,12 +768,7 @@ class CT_Tc(BaseOxmlElement):
     def _tr_below(self) -> CT_Row | None:
         """The tr element next in sequence after the tr this cell appears in, or |None|
         if this cell appears in the last row."""
-        tr_lst = self._tbl.tr_lst
-        tr_idx = tr_lst.index(self._tr)
-        try:
-            return tr_lst[tr_idx + 1]
-        except IndexError:
-            return None
+        return cast("CT_Row | None", next(self._tr.itersiblings(qn("w:tr")), None))
 
     @property
     def _tr_idx(self) -> int:
