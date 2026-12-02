@@ -89,21 +89,19 @@ A simple example is adding a comment to a paragraph::
     >>> paragraph = document.add_paragraph("Hello, world!")
 
     >>> comment = document.add_comment(
-    ...    runs=paragraph.runs,
-    ...    text="I have this to say about that"
-    ...    author="Steve Canny",
-    ...    initials="SC",
+    ...     runs=paragraph.runs,
+    ...     text="I have this to say about that",
+    ...     author="Steve Canny",
+    ...     initials="SC",
     ... )
-    >>> comment
-    <docx.comments.Comment object at 0x02468ACE>
-    >>> comment.id
+    >>> comment.comment_id
     0
     >>> comment.author
     'Steve Canny'
     >>> comment.initials
     'SC'
-    >>> comment.date
-    datetime.datetime(2025, 6, 11, 20, 42, 30, 0, tzinfo=datetime.timezone.utc)
+    >>> comment.timestamp.tzname()
+    'UTC'
     >>> comment.text
     'I have this to say about that'
 
@@ -116,22 +114,20 @@ Accessing and using the Comments collection
 The comments collection is accessed via the :attr:`.Document.comments` property::
 
     >>> comments = document.comments
-    >>> comments
-    <docx.parts.comments.Comments object at 0x02468ACE>
     >>> len(comments)
     1
 
 The comments collection supports random access to a comment by its id::
 
     >>> comment = comments.get(0)
-    >>> comment
-    <docx.comments.Comment object at 0x02468ACE>
+    >>> comment.text
+    'I have this to say about that'
 
 
 Adding rich content to a comment
 --------------------------------
 
-A comment is a _block-item container_, just like the document body or a table cell, so
+A comment is a *block-item container*, just like the document body or a table cell, so
 it can contain any content that can appear in those places. It does not contain
 page-layout sections and cannot contain a comment reference, but it can contain multiple
 paragraphs and/or tables, and runs within paragraphs can have emphasis such as bold or
@@ -151,7 +147,7 @@ table cells::
     ...     text="",
     ... )
     >>> cmt_para = comment.paragraphs[0]
-    >>> cmt_para.add_run("Please finish this thought. I believe it should be ")
+    >>> lead_in = cmt_para.add_run("Please finish this thought. I believe it should be ")
     >>> cmt_para.add_run("falls mainly in the plain.").bold = True
 
 
