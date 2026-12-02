@@ -150,7 +150,7 @@ class Paragraph(StoryChild):
     def text(self) -> str:
         """The textual content of this paragraph.
 
-        The text includes the visible-text portion of any hyperlinks in the paragraph.
+        The text includes the visible text of hyperlinks and the stored results of simple fields.
         Tabs and line breaks in the XML are mapped to ``\\t`` and ``\\n`` characters
         respectively.
 

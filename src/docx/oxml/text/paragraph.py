@@ -99,8 +99,17 @@ class CT_P(BaseOxmlElement):
         Inner-content child elements like `w:r` and `w:hyperlink` are translated to
         their text equivalent.
         """
-        return "".join(e.text for e in self.xpath("w:r | w:hyperlink"))
+        return "".join(e.text for e in self.xpath("w:r | w:hyperlink | w:fldSimple"))
 
     def _insert_pPr(self, pPr: CT_PPr) -> CT_PPr:
         self.insert(0, pPr)
         return pPr
+
+
+class CT_SimpleField(BaseOxmlElement):
+    """`<w:fldSimple>` element containing a field instruction and its stored result."""
+
+    @property
+    def text(self) -> str:  # pyright: ignore[reportIncompatibleMethodOverride]
+        """The stored field result, which can include hyperlinks and nested fields."""
+        return "".join(e.text for e in self.xpath("w:r | w:hyperlink | w:fldSimple"))

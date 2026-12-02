@@ -38,8 +38,5 @@ class CT_Hyperlink(BaseOxmlElement):
 
     @property
     def text(self) -> str:  # pyright: ignore[reportIncompatibleMethodOverride]
-        """The textual content of this hyperlink.
-
-        `CT_Hyperlink` stores the hyperlink-text as one or more `w:r` children.
-        """
-        return "".join(r.text for r in self.xpath("w:r"))
+        """The text of the runs and simple fields in this hyperlink."""
+        return "".join(e.text for e in self.xpath("w:r | w:fldSimple"))

@@ -95,6 +95,7 @@ class DescribeHyperlink:
             ("w:hyperlink", ""),
             ("w:hyperlink/w:r", ""),
             ('w:hyperlink/w:r/w:t"foobar"', "foobar"),
+            ('w:hyperlink/(w:r/w:t"page ",w:fldSimple{w:instr=PAGE}/w:r/w:t"3")', "page 3"),
             ('w:hyperlink/w:r/(w:t"foo",w:lastRenderedPageBreak,w:t"bar")', "foobar"),
             ('w:hyperlink/w:r/(w:t"abc",w:tab,w:t"def",w:noBreakHyphen)', "abc\tdef-"),
         ],

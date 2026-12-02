@@ -224,8 +224,9 @@ register_element_cls("w:vanish", CT_OnOff)
 register_element_cls("w:vertAlign", CT_VerticalAlignRun)
 register_element_cls("w:webHidden", CT_OnOff)
 
-from .text.paragraph import CT_P
+from .text.paragraph import CT_P, CT_SimpleField
 
+register_element_cls("w:fldSimple", CT_SimpleField)
 register_element_cls("w:p", CT_P)
 
 from .text.parfmt import (
