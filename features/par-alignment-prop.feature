@@ -14,3 +14,5 @@ Feature: Get or set paragraph alignment
       | left       | WD_ALIGN_PARAGRAPH.LEFT   |
       | center     | WD_ALIGN_PARAGRAPH.CENTER |
       | right      | WD_ALIGN_PARAGRAPH.RIGHT  |
+      | start      | WD_ALIGN_PARAGRAPH.LEFT   |
+      | end        | WD_ALIGN_PARAGRAPH.RIGHT  |

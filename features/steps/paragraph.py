@@ -33,6 +33,8 @@ def given_a_paragraph_align_type_alignment(context: Context, align_type: str):
         "center": 2,
         "right": 3,
         "justified": 4,
+        "start": 5,
+        "end": 6,
     }[align_type]
     document = Document(test_docx("par-alignment"))
     context.paragraph = document.paragraphs[paragraph_idx]
