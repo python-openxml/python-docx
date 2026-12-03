@@ -142,6 +142,17 @@ class DescribeParagraph:
                 'w:p/(w:r/w:t"click ",w:hyperlink{r:id=rId6}/w:r/w:t"here",w:r/w:t" for more")',
                 "click here for more",
             ),
+            (
+                'w:p/(w:r/w:t"Dear ",w:fldSimple{w:instr=MERGEFIELD}/'
+                '(w:r/w:t"«Na",w:r/w:t"me»"),w:r/w:t",")',
+                "Dear «Name»,",
+            ),
+            ('w:p/w:fldSimple{w:instr=DATE}/w:fldData"AQID"', ""),
+            (
+                'w:p/w:fldSimple{w:instr=QUOTE}/(w:fldSimple{w:instr=PAGE}/w:r/(w:t"one",w:tab),'
+                'w:hyperlink/w:r/w:t"two",w:del{w:id=0,w:author=Editor}/w:r/w:delText"three")',
+                "one\ttwo",
+            ),
         ],
     )
     def it_knows_the_text_it_contains(self, p_cxml: str, expected_value: str):

@@ -81,18 +81,16 @@ class Hyperlink(Parented):
 
     @property
     def runs(self) -> list[Run]:
-        """List of |Run| instances in this hyperlink.
+        """List of |Run| instances that are direct children of this hyperlink.
 
-        Together these define the visible text of the hyperlink. The text of a hyperlink
-        is typically contained in a single run will be broken into multiple runs if for
-        example part of the hyperlink is bold or the text was changed after the document
-        was saved.
+        The text can be split across several runs if, for example, part of the hyperlink
+        is bold.
         """
         return [Run(r, self._parent) for r in self._hyperlink.r_lst]
 
     @property
     def text(self) -> str:
-        """String formed by concatenating the text of each run in the hyperlink.
+        """The visible text of the hyperlink, including the stored results of simple fields.
 
         Tabs and line breaks in the XML are mapped to ``\\t`` and ``\\n`` characters
         respectively. Note that rendered page-breaks can occur within a hyperlink but
