@@ -200,3 +200,37 @@ can itself include one or more tables.
 
 These can be detected using ``_Cell.tables`` or ``_Cell.iter_inner_content()``. The latter preserves
 the document order of the table with respect to paragraphs also in the cell.
+
+
+Formatting text in a cell
+-------------------------
+
+A cell contains paragraphs, and each paragraph contains runs. Set horizontal alignment on
+the paragraph and character formatting such as bold and italic on its runs.
+
+For example, this creates a table with a centered, bold first row::
+
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    document = Document()
+    table = document.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "Item"
+    table.cell(0, 1).text = "Quantity"
+    table.cell(1, 0).text = "Apples"
+    table.cell(1, 1).text = "3"
+
+    for cell in table.rows[0].cells:
+        for paragraph in cell.paragraphs:
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            for run in paragraph.runs:
+                run.bold = True
+
+    document.save("formatted-table.docx")
+
+The same loops work on a table in an existing document, including cells with several
+paragraphs. Set ``run.italic = True`` in the inner loop to apply italic formatting as well.
+
+Populate the cell before applying this formatting. Assigning to ``cell.text`` replaces its
+contents with a single paragraph and run, removing existing paragraph and run formatting.
+Similarly, assigning to ``paragraph.text`` replaces its runs and removes their character formatting.
