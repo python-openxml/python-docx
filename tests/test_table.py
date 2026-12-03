@@ -102,6 +102,8 @@ class DescribeTable:
             ("w:tbl/w:tblPr/w:jc{w:val=center}", WD_TABLE_ALIGNMENT.CENTER),
             ("w:tbl/w:tblPr/w:jc{w:val=right}", WD_TABLE_ALIGNMENT.RIGHT),
             ("w:tbl/w:tblPr/w:jc{w:val=left}", WD_TABLE_ALIGNMENT.LEFT),
+            ("w:tbl/w:tblPr/w:jc{w:val=start}", WD_TABLE_ALIGNMENT.LEFT),
+            ("w:tbl/w:tblPr/w:jc{w:val=end}", WD_TABLE_ALIGNMENT.RIGHT),
         ],
     )
     def it_knows_its_alignment_setting(

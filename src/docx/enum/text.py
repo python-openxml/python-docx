@@ -63,6 +63,20 @@ class WD_PARAGRAPH_ALIGNMENT(BaseXmlEnum):
     )
     """Justified according to Thai formatting layout."""
 
+    @classmethod
+    def from_xml(cls, xml_value: str | None) -> WD_PARAGRAPH_ALIGNMENT:
+        """Enumeration member corresponding to XML attribute value `xml_value`.
+
+        `ST_Jc` also allows the logical values "start" and "end". They follow the text
+        direction and have no member here, so they read as LEFT and RIGHT, their meaning in
+        left-to-right text.
+        """
+        if xml_value == "start":
+            return cls.LEFT
+        if xml_value == "end":
+            return cls.RIGHT
+        return super().from_xml(xml_value)
+
 
 WD_ALIGN_PARAGRAPH = WD_PARAGRAPH_ALIGNMENT
 
