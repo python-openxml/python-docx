@@ -94,10 +94,12 @@ class Paragraph(StoryChild):
     def iter_inner_content(self) -> Iterator[Run | Hyperlink]:
         """Generate the runs and hyperlinks in this paragraph, in the order they appear.
 
-        The content in a paragraph consists of both runs and hyperlinks. This method
-        allows accessing each of those separately, in document order, for when the
-        precise position of the hyperlink within the paragraph text is important. Note
-        that a hyperlink itself contains runs.
+        Use this method when the position of a hyperlink relative to the surrounding
+        runs is important. A hyperlink itself contains runs.
+
+        The iterator yields only direct children that are runs or hyperlinks. A simple
+        field directly inside the paragraph contributes its stored result to
+        :attr:`text`. The iterator skips that field.
         """
         for r_or_hlink in self._p.inner_content_elements:
             yield (
