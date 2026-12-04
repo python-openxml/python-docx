@@ -101,6 +101,20 @@ class Table(StoryChild):
         """|_Columns| instance representing the sequence of columns in this table."""
         return _Columns(self._tbl, self)
 
+    @property
+    def description(self) -> str | None:
+        """Alternative-text description of this table. Read/write.
+
+        This is the description shown in Word's table Alt Text dialog, not text
+        displayed in a table cell. |None| indicates no description is specified;
+        assigning |None| removes it. An empty string is preserved explicitly.
+        """
+        return self._tblPr.description
+
+    @description.setter
+    def description(self, value: str | None):
+        self._tblPr.description = value
+
     def row_cells(self, row_idx: int) -> list[_Cell]:
         """DEPRECATED: Use `table.rows[row_idx].cells` instead.
 
@@ -159,6 +173,20 @@ class Table(StoryChild):
     @table_direction.setter
     def table_direction(self, value: WD_TABLE_DIRECTION | None):
         self._element.bidiVisual_val = value
+
+    @property
+    def title(self) -> str | None:
+        """Alternative-text title of this table. Read/write.
+
+        This is the title shown in Word's table Alt Text dialog, not a visible
+        caption. |None| indicates no title is specified; assigning |None| removes
+        it. An empty string is preserved explicitly.
+        """
+        return self._tblPr.title
+
+    @title.setter
+    def title(self, value: str | None):
+        self._tblPr.title = value
 
     @property
     def _cells(self) -> list[_Cell]:

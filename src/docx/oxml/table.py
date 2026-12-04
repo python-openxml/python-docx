@@ -11,6 +11,7 @@ from docx.oxml.parser import parse_xml
 from docx.oxml.shared import CT_DecimalNumber
 from docx.oxml.simpletypes import (
     ST_Merge,
+    ST_String,
     ST_TblLayoutType,
     ST_TblWidth,
     ST_TwipsMeasure,
@@ -301,10 +302,14 @@ class CT_TblPr(BaseOxmlElement):
     get_or_add_bidiVisual: Callable[[], CT_OnOff]
     get_or_add_jc: Callable[[], CT_Jc]
     get_or_add_tblLayout: Callable[[], CT_TblLayoutType]
+    get_or_add_tblCaption: Callable[[], CT_String]
+    get_or_add_tblDescription: Callable[[], CT_String]
     _add_tblStyle: Callable[[], CT_String]
     _remove_bidiVisual: Callable[[], None]
     _remove_jc: Callable[[], None]
     _remove_tblStyle: Callable[[], None]
+    _remove_tblCaption: Callable[[], None]
+    _remove_tblDescription: Callable[[], None]
 
     _tag_seq = (
         "w:tblStyle",
@@ -338,6 +343,12 @@ class CT_TblPr(BaseOxmlElement):
     tblLayout: CT_TblLayoutType | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:tblLayout", successors=_tag_seq[13:]
     )
+    tblCaption: CT_String | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "w:tblCaption", successors=_tag_seq[16:]
+    )
+    tblDescription: CT_String | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "w:tblDescription", successors=_tag_seq[17:]
+    )
     del _tag_seq
 
     @property
@@ -369,6 +380,34 @@ class CT_TblPr(BaseOxmlElement):
     def autofit(self, value: bool):
         tblLayout = self.get_or_add_tblLayout()
         tblLayout.type = "autofit" if value else "fixed"
+
+    @property
+    def description(self) -> str | None:
+        """Alternative-text description, or |None| if `w:tblDescription` is absent."""
+        description = self.tblDescription
+        return None if description is None else description.val
+
+    @description.setter
+    def description(self, value: str | None):
+        if value is None:
+            self._remove_tblDescription()
+            return
+        ST_String.validate(value)
+        self.get_or_add_tblDescription().val = value
+
+    @property
+    def title(self) -> str | None:
+        """Alternative-text title, or |None| if `w:tblCaption` is absent."""
+        caption = self.tblCaption
+        return None if caption is None else caption.val
+
+    @title.setter
+    def title(self, value: str | None):
+        if value is None:
+            self._remove_tblCaption()
+            return
+        ST_String.validate(value)
+        self.get_or_add_tblCaption().val = value
 
     @property
     def style(self):
