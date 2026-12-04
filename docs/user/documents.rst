@@ -92,3 +92,41 @@ Linux to allow Zipfile to open the file.
 
 Okay, so you've got a document open and are pretty sure you can save it
 somewhere later. Next step is to get some content in there ...
+
+
+Memory use in long-running processes
+----------------------------------------
+
+A document's parts and package hold references to each other. On CPython,
+dropping the last application reference does not necessarily release the
+in-memory document immediately: these reference cycles are reclaimed by the
+cyclic garbage collector. Closing an input file or stream is separate from
+releasing the document's in-memory objects.
+
+If a long-running worker processes many large documents, consider collecting
+unreachable objects at a suitable job or batch boundary. Let document processing
+finish first, and avoid retaining its paragraphs, tables, runs, or other objects
+that refer back to the document. For example, given an iterable
+``document_paths`` of input/output filename pairs::
+
+    import gc
+
+    from docx import Document
+
+
+    def update_document(source_path, target_path):
+        document = Document(source_path)
+        document.add_paragraph("Processed")
+        document.save(target_path)
+
+
+    for source_path, target_path in document_paths:
+        update_document(source_path, target_path)
+        gc.collect()
+
+Here ``update_document()`` returns before collection and does not return document
+objects to its caller. Calling ``gc.collect()`` while the document is still
+referenced will not release it. Explicit collection takes time, so choose a
+frequency appropriate to the workload rather than collecting after every edit.
+Python's memory allocator may keep freed memory for reuse; collection does not
+guarantee an immediate reduction in the process's reported memory use.
