@@ -611,7 +611,7 @@ class CT_Tc(BaseOxmlElement):
         # -- cell must include at least one block item but can be a `w:tbl`, `w:sdt`,
         # -- `w:customXml` or a `w:p`
         only_item = block_items[0]
-        return isinstance(only_item, CT_P) and len(only_item.r_lst) == 0
+        return isinstance(only_item, CT_P) and only_item.is_empty
 
     def _move_content_to(self, other_tc: CT_Tc):
         """Append the content of this cell to `other_tc`.
@@ -654,7 +654,7 @@ class CT_Tc(BaseOxmlElement):
         if not isinstance(last_content_elm, CT_P):
             return
         p = last_content_elm
-        if len(p.r_lst) > 0:
+        if not p.is_empty:
             return
         self.remove(p)
 

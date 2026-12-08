@@ -325,6 +325,50 @@ class DescribeCT_Tc:
                 "w:tc/w:p",
                 "w:tc/(w:tbl,w:p/w:r,w:sdt)",
             ),
+            # -- a paragraph whose only content is nested (e.g. in a tracked insertion) is
+            # -- not empty: it is moved, not left behind in a cell that merge then removes --
+            (
+                'w:tc/w:p/w:ins{w:id=1,w:author=x}/w:r/w:t"new"',
+                "w:tc/w:p",
+                "w:tc/w:p",
+                'w:tc/w:p/w:ins{w:id=1,w:author=x}/w:r/w:t"new"',
+            ),
+            # -- a trailing paragraph holding only a hyperlink is not removed from the target --
+            (
+                'w:tc/w:p/w:r/w:t"b"',
+                'w:tc/w:p/w:hyperlink{r:id=rId1}/w:r/w:t"a"',
+                "w:tc/w:p",
+                'w:tc/(w:p/w:hyperlink{r:id=rId1}/w:r/w:t"a",w:p/w:r/w:t"b")',
+            ),
+            # -- nor is one holding only a bookmark, which may be a cross-reference target --
+            (
+                'w:tc/w:p/w:r/w:t"b"',
+                "w:tc/w:p/(w:bookmarkStart{w:id=0,w:name=x},w:bookmarkEnd{w:id=0})",
+                "w:tc/w:p",
+                'w:tc/(w:p/(w:bookmarkStart{w:id=0,w:name=x},w:bookmarkEnd{w:id=0}),w:p/w:r/w:t"b")',
+            ),
+            # -- a paragraph with only plain paragraph properties is still empty --
+            ('w:tc/w:p/w:r/w:t"b"', "w:tc/w:p/w:pPr", "w:tc/w:p", 'w:tc/w:p/w:r/w:t"b"'),
+            # -- but an empty numbered list item is kept, in the source and the target --
+            (
+                "w:tc/w:p/w:pPr/w:numPr/w:numId{w:val=1}",
+                "w:tc/w:p",
+                "w:tc/w:p",
+                "w:tc/w:p/w:pPr/w:numPr/w:numId{w:val=1}",
+            ),
+            (
+                'w:tc/w:p/w:r/w:t"b"',
+                "w:tc/w:p/w:pPr/w:numPr/w:numId{w:val=1}",
+                "w:tc/w:p",
+                'w:tc/(w:p/w:pPr/w:numPr/w:numId{w:val=1},w:p/w:r/w:t"b")',
+            ),
+            # -- as is a paragraph whose mark is a tracked insertion --
+            (
+                'w:tc/w:p/w:r/w:t"b"',
+                "w:tc/w:p/w:pPr/w:rPr/w:ins{w:id=1,w:author=x}",
+                "w:tc/w:p",
+                'w:tc/(w:p/w:pPr/w:rPr/w:ins{w:id=1,w:author=x},w:p/w:r/w:t"b")',
+            ),
         ],
     )
     def it_can_move_its_content_to_help_merge(
