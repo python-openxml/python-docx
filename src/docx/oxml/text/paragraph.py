@@ -60,6 +60,42 @@ class CT_P(BaseOxmlElement):
         return self.xpath("./w:r | ./w:hyperlink")
 
     @property
+    def is_empty(self) -> bool:
+        """True when this paragraph has no content and its `w:pPr` carries nothing to lose.
+
+        Any child other than `w:pPr` counts as content, including runs nested in a
+        hyperlink, content control or tracked change, and markers such as bookmarks or
+        comment ranges that other parts of the document may refer to. An empty run
+        (`<w:r/>`) also counts.
+
+        Paragraph properties that are plain formatting (style, alignment, spacing) do not
+        make a paragraph non-empty, but these do: list numbering (`w:numPr`, an empty list
+        item), a section break (`w:sectPr`), a page break before the paragraph
+        (`w:pageBreakBefore`), a tracked property change (`w:pPrChange`), and a tracked
+        insertion, deletion, move or formatting change (`w:rPrChange`) of the paragraph
+        mark itself. Apart from those, this is conservative: when in doubt the paragraph
+        is treated as not empty.
+
+        Limitation: only properties set directly on the paragraph are considered. List
+        numbering or a page break that the paragraph inherits from its style (`w:pStyle`)
+        is not resolved, because that needs the styles part, so such a paragraph with no
+        other content is still treated as empty.
+        """
+        if self.xpath("./*[not(self::w:pPr)]"):
+            return False
+        return not self.xpath(
+            "./w:pPr/w:numPr"
+            " | ./w:pPr/w:sectPr"
+            " | ./w:pPr/w:pageBreakBefore"
+            " | ./w:pPr/w:pPrChange"
+            " | ./w:pPr/w:rPr/w:rPrChange"
+            " | ./w:pPr/w:rPr/w:ins"
+            " | ./w:pPr/w:rPr/w:del"
+            " | ./w:pPr/w:rPr/w:moveFrom"
+            " | ./w:pPr/w:rPr/w:moveTo"
+        )
+
+    @property
     def lastRenderedPageBreaks(self) -> List[CT_LastRenderedPageBreak]:
         """All `w:lastRenderedPageBreak` descendants of this paragraph.
 
