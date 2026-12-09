@@ -494,10 +494,10 @@ class CT_Tc(BaseOxmlElement):
 
     def iter_block_items(self):
         """Generate a reference to each of the block-level content elements in this
-        cell, in the order they appear."""
-        block_item_tags = (qn("w:p"), qn("w:tbl"), qn("w:sdt"))
+        cell, in the order they appear, including cell-level range markers."""
+        tcPr_tag = qn("w:tcPr")
         for child in self:
-            if child.tag in block_item_tags:
+            if child.tag != tcPr_tag:
                 yield child
 
     @property
@@ -604,12 +604,12 @@ class CT_Tc(BaseOxmlElement):
 
     @property
     def _is_empty(self) -> bool:
-        """True if this cell contains only a single empty `w:p` element."""
+        """True if this cell has no content or only a single empty `w:p` element."""
         block_items = list(self.iter_block_items())
+        if not block_items:
+            return True
         if len(block_items) > 1:
             return False
-        # -- cell must include at least one block item but can be a `w:tbl`, `w:sdt`,
-        # -- `w:customXml` or a `w:p`
         only_item = block_items[0]
         return isinstance(only_item, CT_P) and len(only_item.r_lst) == 0
 
@@ -650,6 +650,8 @@ class CT_Tc(BaseOxmlElement):
     def _remove_trailing_empty_p(self):
         """Remove last content element from this cell if it's an empty `w:p` element."""
         block_items = list(self.iter_block_items())
+        if not block_items:
+            return
         last_content_elm = block_items[-1]
         if not isinstance(last_content_elm, CT_P):
             return

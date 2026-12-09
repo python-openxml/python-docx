@@ -320,6 +320,18 @@ class DescribeCT_Tc:
             ("w:tc/w:p/w:r", "w:tc/w:p", "w:tc/w:p", "w:tc/w:p/w:r"),
             ("w:tc/(w:p/w:r,w:sdt)", "w:tc/w:p", "w:tc/w:p", "w:tc/(w:p/w:r,w:sdt)"),
             (
+                "w:tc/(w:tcPr,w:customXml/w:p)",
+                "w:tc/w:p/w:r",
+                "w:tc/(w:tcPr,w:p)",
+                "w:tc/(w:p/w:r,w:customXml/w:p)",
+            ),
+            (
+                "w:tc/(w:bookmarkStart,w:p/w:r,w:bookmarkEnd)",
+                "w:tc/w:customXml/w:p",
+                "w:tc/w:p",
+                "w:tc/(w:customXml/w:p,w:bookmarkStart,w:p/w:r,w:bookmarkEnd)",
+            ),
+            (
                 "w:tc/(w:p/w:r,w:sdt)",
                 "w:tc/(w:tbl,w:p)",
                 "w:tc/w:p",
