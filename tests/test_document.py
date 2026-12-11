@@ -19,7 +19,7 @@ from docx.parts.document import DocumentPart
 from docx.section import Section, Sections
 from docx.settings import Settings
 from docx.shape import InlineShape, InlineShapes
-from docx.shared import Length
+from docx.shared import Emu, Inches, Length
 from docx.styles.styles import Styles
 from docx.table import Table
 from docx.text.paragraph import Paragraph
@@ -285,6 +285,26 @@ class DescribeDocument:
 
         assert isinstance(width, Length)
         assert width == 3500
+
+    def it_treats_a_zero_margin_as_zero_when_determining_block_width(
+        self, document: Document, sections_prop_: Mock, section_: Mock
+    ):
+        sections_prop_.return_value = [section_]
+        section_.page_width = 6000
+        section_.left_margin = 0
+        section_.right_margin = 0
+
+        assert document._block_width == 6000
+
+    def it_falls_back_to_defaults_only_for_missing_block_width_values(
+        self, document: Document, sections_prop_: Mock, section_: Mock
+    ):
+        sections_prop_.return_value = [section_]
+        section_.page_width = None
+        section_.left_margin = None
+        section_.right_margin = None
+
+        assert document._block_width == Emu(Inches(8.5) - Inches(1) - Inches(1))
 
     # -- fixtures --------------------------------------------------------------------------------
 

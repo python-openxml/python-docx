@@ -233,10 +233,14 @@ class Document(ElementProxy):
     def _block_width(self) -> Length:
         """A |Length| object specifying the space between margins in last section."""
         section = self.sections[-1]
-        page_width = section.page_width or Inches(8.5)
-        left_margin = section.left_margin or Inches(1)
-        right_margin = section.right_margin or Inches(1)
-        return Emu(page_width - left_margin - right_margin)
+        page_width = section.page_width
+        left_margin = section.left_margin
+        right_margin = section.right_margin
+        return Emu(
+            (Inches(8.5) if page_width is None else page_width)
+            - (Inches(1) if left_margin is None else left_margin)
+            - (Inches(1) if right_margin is None else right_margin)
+        )
 
     @property
     def _body(self) -> _Body:
