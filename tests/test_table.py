@@ -347,6 +347,14 @@ class Describe_Cell:
             ('w:tc/(w:p/w:r/w:t"foo",w:p/w:r/w:t"bar")', "foo\nbar"),
             ('w:tc/(w:tcPr,w:p/w:r/w:t"foobar")', "foobar"),
             ('w:tc/w:p/w:r/(w:t"fo",w:tab,w:t"ob",w:br,w:t"ar",w:br)', "fo\tob\nar\n"),
+            # -- text is that shown in Word's Final view of tracked changes --
+            ('w:tc/w:p/(w:r/w:t"a",w:del/w:r/w:delText"b",w:ins/w:r/w:t"c")', "ac"),
+            ('w:tc/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"foo"),w:p/w:r/w:t"bar")', "foobar"),
+            (
+                'w:tc/(w:p/(w:pPr/w:rPr/w:del,w:del/w:r/w:delText"foo"),w:p/w:r/w:t"bar"'
+                ',w:p/w:r/w:t"baz")',
+                "bar\nbaz",
+            ),
         ],
     )
     def it_knows_what_text_it_contains(self, tc_cxml: str, expected_text: str, parent_: Mock):

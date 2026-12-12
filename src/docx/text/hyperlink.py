@@ -86,9 +86,10 @@ class Hyperlink(Parented):
         Together these define the visible text of the hyperlink. The text of a hyperlink
         is typically contained in a single run will be broken into multiple runs if for
         example part of the hyperlink is bold or the text was changed after the document
-        was saved.
+        was saved. Runs in tracked deletions are not included, so these are the runs
+        shown in Word's Final view.
         """
-        return [Run(r, self._parent) for r in self._hyperlink.r_lst]
+        return [Run(r, self._parent) for r in self._hyperlink.visible_r_lst]
 
     @property
     def text(self) -> str:

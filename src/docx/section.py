@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterator, List, Sequence, overload
 
-from docx.blkcntnr import BlockItemContainer
+from docx.blkcntnr import BlockItemContainer, iter_final_view_blocks
 from docx.enum.section import WD_HEADER_FOOTER
-from docx.oxml.text.paragraph import CT_P
 from docx.parts.hdrftr import FooterPart, HeaderPart
 from docx.shared import lazyproperty
 from docx.table import Table
@@ -159,8 +158,7 @@ class Section:
 
         Items appear in document order.
         """
-        for element in self._sectPr.iter_inner_content():
-            yield (Paragraph(element, self) if isinstance(element, CT_P) else Table(element, self))
+        return iter_final_view_blocks(self._sectPr.iter_inner_content(), self)
 
     @property
     def left_margin(self) -> Length | None:

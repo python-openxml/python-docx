@@ -185,8 +185,10 @@ class Document(ElementProxy):
     def paragraphs(self) -> List[Paragraph]:
         """The |Paragraph| instances in the document, in document order.
 
-        Note that paragraphs within revision marks such as ``<w:ins>`` or ``<w:del>`` do
-        not appear in this list.
+        The paragraphs are those shown in Word's Final view of tracked changes. Inserted
+        content is included, deleted content is not, and moved content appears at its
+        new location. When the mark ending a paragraph is a tracked deletion, Word shows
+        that paragraph joined to the next one, and a single |Paragraph| stands for both.
         """
         return self._body.paragraphs
 

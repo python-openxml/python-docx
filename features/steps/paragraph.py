@@ -25,6 +25,11 @@ def given_a_document_containing_three_paragraphs(context: Context):
     context.document = document
 
 
+@given("a document having tracked changes")
+def given_a_document_having_tracked_changes(context: Context):
+    context.document = Document(test_docx("par-tracked-changes"))
+
+
 @given("a paragraph having {align_type} alignment")
 def given_a_paragraph_align_type_alignment(context: Context, align_type: str):
     paragraph_idx = {
@@ -72,6 +77,27 @@ def given_a_paragraph_having_rendered_page_breaks(context: Context, zero_or_more
     context.paragraph = document.paragraphs[paragraph_idx]
 
 
+@given("a paragraph having a tracked {revision}")
+def given_a_paragraph_having_a_tracked_revision(context: Context, revision: str):
+    paragraph_idx = {
+        "insertion and deletion": 0,
+        "paragraph-mark removal": 1,
+        "move source": 2,
+        "move destination": 3,
+        "change in a hyperlink": 4,
+    }[revision]
+    document = context.document = Document(test_docx("par-tracked-changes"))
+    context.paragraph_idx = paragraph_idx
+    context.paragraph = document.paragraphs[paragraph_idx]
+    context.hidden_revisions = _hidden_revisions(document)
+
+
+@given("a paragraph having no tracked changes")
+def given_a_paragraph_having_no_tracked_changes(context: Context):
+    document = context.document = Document(test_docx("par-tracked-changes"))
+    context.paragraph = document.paragraphs[5]
+
+
 @given("a paragraph with content and formatting")
 def given_a_paragraph_with_content_and_formatting(context: Context):
     document = Document(test_docx("par-known-paragraphs"))
@@ -84,6 +110,16 @@ def given_a_paragraph_with_content_and_formatting(context: Context):
 @when("I add a run to the paragraph")
 def when_add_new_run_to_paragraph(context: Context):
     context.run = context.p.add_run()
+
+
+@when('I add the run "{text}" to the paragraph having tracked changes')
+def when_I_add_the_run_to_the_paragraph_having_tracked_changes(context: Context, text: str):
+    context.paragraph.add_run(text)
+
+
+@when('I assign "{text}" to the paragraph having tracked changes')
+def when_I_assign_text_to_the_paragraph_having_tracked_changes(context: Context, text: str):
+    context.paragraph.text = text
 
 
 @when("I assign a {style_type} to paragraph.style")
@@ -102,10 +138,21 @@ def when_I_clear_the_paragraph_content(context: Context):
     context.paragraph.clear()
 
 
+@when("I clear the paragraph having tracked changes")
+def when_I_clear_the_paragraph_having_tracked_changes(context: Context):
+    context.paragraph.clear()
+
+
 @when("I insert a paragraph above the second paragraph")
 def when_I_insert_a_paragraph_above_the_second_paragraph(context: Context):
     paragraph = context.document.paragraphs[1]
     paragraph.insert_paragraph_before("foobar", "Heading1")
+
+
+@when("I save and reload the document having tracked changes")
+def when_I_save_and_reload_the_document_having_tracked_changes(context: Context):
+    context.document.save(saved_docx_path)
+    context.document = Document(saved_docx_path)
 
 
 @when("I set the paragraph text")
@@ -116,9 +163,38 @@ def when_I_set_the_paragraph_text(context: Context):
 # then =====================================================
 
 
+@then("document.iter_inner_content() generates a joined paragraph once")
+def then_document_iter_inner_content_generates_a_joined_paragraph_once(context: Context):
+    actual = [type(item).__name__ for item in context.document.iter_inner_content()]
+    expected = ["Paragraph"] * 6 + ["Table", "Paragraph"]
+    assert actual == expected, f"expected: {expected}, got: {actual}"
+
+
+@then("document.paragraphs has the text of each paragraph in the Final view")
+def then_document_paragraphs_has_the_text_of_each_paragraph_in_the_Final_view(context: Context):
+    actual = [p.text for p in context.document.paragraphs]
+    expected = [
+        "The quick fox",
+        "Hello world",
+        "Keep here",
+        "Destination: moved words end",
+        "See the new docs",
+        "No changes",
+        "Last paragraph",
+    ]
+    assert actual == expected, f"expected: {expected}, got: {actual}"
+
+
 @then("paragraph.contains_page_break is {value}")
 def then_paragraph_contains_page_break_is_value(context: Context, value: str):
     actual_value = context.paragraph.contains_page_break
+    expected_value = {"True": True, "False": False}[value]
+    assert actual_value == expected_value, f"expected: {expected_value}, got: {actual_value}"
+
+
+@then("paragraph.has_tracked_changes is {value}")
+def then_paragraph_has_tracked_changes_is_value(context: Context, value: str):
+    actual_value = context.paragraph.has_tracked_changes
     expected_value = {"True": True, "False": False}[value]
     assert actual_value == expected_value, f"expected: {expected_value}, got: {actual_value}"
 
@@ -172,6 +248,20 @@ def then_paragraph_rendered_page_breaks_contains_only_RenderedPageBreak_instance
     )
 
 
+@then("paragraph.runs has length {value}")
+def then_paragraph_runs_has_length(context: Context, value: str):
+    actual_value = len(context.paragraph.runs)
+    expected_value = int(value)
+    assert actual_value == expected_value, f"expected: {expected_value}, got: {actual_value}"
+
+
+@then('paragraph.style is the style named "{name}"')
+def then_paragraph_style_is_the_style_named(context: Context, name: str):
+    actual_value = context.paragraph.style
+    expected_value = context.document.styles[name]
+    assert actual_value == expected_value, f"expected: {expected_value}, got: {actual_value}"
+
+
 @then("paragraph.style is {value_key}")
 def then_paragraph_style_is_value(context: Context, value_key: str):
     styles = context.document.styles
@@ -184,6 +274,12 @@ def then_paragraph_style_is_value(context: Context, value_key: str):
     assert paragraph.style == expected_value
 
 
+@then('paragraph.text is "{text}"')
+def then_paragraph_text_is(context: Context, text: str):
+    actual_value = context.paragraph.text
+    assert actual_value == text, f"expected: {text!r}, got: {actual_value!r}"
+
+
 @then("paragraph.text contains the text of both the runs and the hyperlinks")
 def then_paragraph_text_contains_the_text_of_both_the_runs_and_the_hyperlinks(
     context: Context,
@@ -191,6 +287,13 @@ def then_paragraph_text_contains_the_text_of_both_the_runs_and_the_hyperlinks(
     actual = context.paragraph.text
     expected = "Three hyperlinks: the first one here, the second one, and the third."
     assert actual == expected, f"expected:\n'{expected}'\n\ngot:\n'{actual}'"
+
+
+@then("the document has the same tracked deletions and moves as before")
+def then_the_document_has_the_same_tracked_deletions_and_moves_as_before(context: Context):
+    actual = _hidden_revisions(context.document)
+    expected = context.hidden_revisions
+    assert actual == expected, f"expected: {expected}, got: {actual}"
 
 
 @then("the document contains four paragraphs")
@@ -207,6 +310,12 @@ def then_document_contains_text_I_added(context: Context):
     actual = run.text
     expected = test_text
     assert actual == expected, f"expected: {expected}, got: {actual}"
+
+
+@then('the header paragraph text is "{text}"')
+def then_the_header_paragraph_text_is(context: Context, text: str):
+    actual = [p.text for p in context.document.sections[0].header.paragraphs]
+    assert actual == [text], f"expected: {[text]}, got: {actual}"
 
 
 @then("the paragraph alignment property value is {align_value}")
@@ -244,13 +353,50 @@ def then_the_paragraph_has_the_text_I_set(context: Context):
     assert actual == expected, f"expected: {expected}, got: {actual}"
 
 
+@then('the reloaded paragraph text is "{text}"')
+def then_the_reloaded_paragraph_text_is(context: Context, text: str):
+    actual = context.document.paragraphs[context.paragraph_idx].text
+    assert actual == text, f"expected: {text!r}, got: {actual!r}"
+
+
+@then('the reloaded paragraph text is ""')
+def then_the_reloaded_paragraph_text_is_empty(context: Context):
+    actual = context.document.paragraphs[context.paragraph_idx].text
+    assert actual == "", f"expected: '', got: {actual!r}"
+
+
 @then("the style of the second paragraph matches the style I set")
 def then_the_style_of_the_second_paragraph_matches_the_style_I_set(context: Context):
     second_paragraph = context.document.paragraphs[1]
     assert second_paragraph.style.name == "Heading 1"
 
 
+@then('the table cell text is "{text}"')
+def then_the_table_cell_text_is(context: Context, text: str):
+    actual = context.document.tables[0].cell(0, 0).text
+    assert actual == text, f"expected: {text!r}, got: {actual!r}"
+
+
+@then('the text of the paragraph hyperlink is "{text}"')
+def then_the_text_of_the_paragraph_hyperlink_is(context: Context, text: str):
+    actual = [hyperlink.text for hyperlink in context.paragraph.hyperlinks]
+    assert actual == [text], f"expected: {[text]}, got: {actual}"
+
+
 @then("the text of the second paragraph matches the text I set")
 def then_the_text_of_the_second_paragraph_matches_the_text_I_set(context: Context):
     second_paragraph = context.document.paragraphs[1]
     assert second_paragraph.text == "foobar"
+
+
+# helpers =================================================
+
+
+def _hidden_revisions(document: Any) -> dict[str, Any]:
+    """Text and paragraph marks in `document` that Word's Final view does not show."""
+    body = document.element.body
+    return {
+        "deleted": body.xpath("//w:delText/text()"),
+        "moved-from": body.xpath("//w:moveFrom/w:r/w:t/text()"),
+        "removed-mark-count": len(body.xpath("//w:pPr/w:rPr/w:del | //w:pPr/w:rPr/w:moveFrom")),
+    }

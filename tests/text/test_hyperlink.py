@@ -41,6 +41,8 @@ class DescribeHyperlink:
             ('w:hyperlink/w:r/(w:t"abc",w:lastRenderedPageBreak,w:t"def")', True),
             ('w:hyperlink/w:r/(w:lastRenderedPageBreak,w:t"abc",w:t"def")', True),
             ('w:hyperlink/w:r/(w:t"abc",w:t"def",w:lastRenderedPageBreak)', True),
+            ("w:hyperlink/w:ins/w:r/w:lastRenderedPageBreak", True),
+            ("w:hyperlink/w:del/w:r/w:lastRenderedPageBreak", False),
         ],
     )
     def it_knows_whether_it_contains_a_page_break(
@@ -75,6 +77,10 @@ class DescribeHyperlink:
             ("w:hyperlink/(w:r,w:lastRenderedPageBreak)", 1),
             ("w:hyperlink/(w:lastRenderedPageBreak,w:r)", 1),
             ("w:hyperlink/(w:r,w:lastRenderedPageBreak,w:r)", 2),
+            # -- inserted and moved-in runs are included, deleted and moved-away ones aren't --
+            ("w:hyperlink/(w:r,w:ins/w:r,w:moveTo/w:r)", 3),
+            ("w:hyperlink/(w:r,w:del/w:r,w:moveFrom/w:r)", 1),
+            ("w:hyperlink/w:del/w:r", 0),
         ],
     )
     def it_provides_access_to_the_runs_it_contains(
@@ -97,6 +103,9 @@ class DescribeHyperlink:
             ('w:hyperlink/w:r/w:t"foobar"', "foobar"),
             ('w:hyperlink/w:r/(w:t"foo",w:lastRenderedPageBreak,w:t"bar")', "foobar"),
             ('w:hyperlink/w:r/(w:t"abc",w:tab,w:t"def",w:noBreakHyphen)', "abc\tdef-"),
+            ('w:hyperlink/(w:r/w:t"a",w:del/w:r/w:delText"b",w:ins/w:r/w:t"c")', "ac"),
+            ('w:hyperlink/(w:moveFrom/w:r/w:t"a",w:moveTo/w:r/w:t"b")', "b"),
+            ('w:hyperlink/w:del/w:r/w:delText"gone"', ""),
         ],
     )
     def it_knows_the_visible_text_of_the_link(
