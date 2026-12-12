@@ -34,12 +34,25 @@ class CT_Hyperlink(BaseOxmlElement):
     @property
     def lastRenderedPageBreaks(self) -> List[CT_LastRenderedPageBreak]:
         """All `w:lastRenderedPageBreak` descendants of this hyperlink."""
-        return self.xpath("./w:r/w:lastRenderedPageBreak")
+        return self.xpath(
+            "./w:r/w:lastRenderedPageBreak | ./w:ins/w:r/w:lastRenderedPageBreak"
+            " | ./w:moveTo/w:r/w:lastRenderedPageBreak"
+        )
 
     @property
     def text(self) -> str:  # pyright: ignore[reportIncompatibleMethodOverride]
         """The textual content of this hyperlink.
 
-        `CT_Hyperlink` stores the hyperlink-text as one or more `w:r` children.
+        `CT_Hyperlink` stores the hyperlink-text as one or more `w:r` children. Only
+        the text shown in Word's Final view is included.
         """
-        return "".join(r.text for r in self.xpath("w:r"))
+        return "".join(r.text for r in self.visible_r_lst)
+
+    @property
+    def visible_r_lst(self) -> List[CT_R]:
+        """Runs of this hyperlink shown in Word's Final view, in document order.
+
+        Includes runs in tracked insertions and move destinations, leaves out runs in
+        tracked deletions and move sources.
+        """
+        return self.xpath("./w:r | ./w:ins/w:r | ./w:moveTo/w:r")

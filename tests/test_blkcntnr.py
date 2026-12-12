@@ -74,6 +74,32 @@ class DescribeBlockItemContainer:
         with pytest.raises(StopIteration):
             next(inner_content)
 
+    def it_iterates_joined_paragraphs_as_one_item(self, document_: Mock):
+        blkcntnr = BlockItemContainer(
+            cast(
+                CT_Body,
+                element(
+                    'w:body/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:p/w:r/w:t"b"'
+                    ',w:p/(w:pPr/w:rPr/w:del,w:r/w:t"c"),w:tbl,w:p/w:r/w:t"d")'
+                ),
+            ),
+            document_,
+        )
+
+        inner_content = list(blkcntnr.iter_inner_content())
+
+        assert [type(item).__name__ for item in inner_content] == [
+            "Paragraph",
+            "Paragraph",
+            "Table",
+            "Paragraph",
+        ]
+        assert [item.text for item in inner_content if isinstance(item, Paragraph)] == [
+            "ab",
+            "c",
+            "d",
+        ]
+
     @pytest.mark.parametrize(
         ("blkcntnr_cxml", "expected_count"),
         [
@@ -97,6 +123,40 @@ class DescribeBlockItemContainer:
         assert all(isinstance(p, Paragraph) for p in paragraphs)
         # -- is indexable --
         assert all(p is paragraphs[idx] for idx, p in enumerate(paragraphs))
+
+    @pytest.mark.parametrize(
+        ("blkcntnr_cxml", "expected_texts"),
+        [
+            ('w:body/(w:p/w:r/w:t"a",w:p/w:r/w:t"b")', ["a", "b"]),
+            ('w:body/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:p/w:r/w:t"b")', ["ab"]),
+            ('w:body/(w:p/(w:pPr/w:rPr/w:moveFrom,w:r/w:t"a"),w:p/w:r/w:t"b")', ["ab"]),
+            (
+                'w:body/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:p/(w:pPr/w:rPr/w:del,w:r/w:t"b")'
+                ',w:p/w:r/w:t"c",w:p/w:r/w:t"d")',
+                ["abc", "d"],
+            ),
+            # -- a paragraph deleted along with its mark leaves nothing behind --
+            (
+                'w:body/(w:p/(w:pPr/w:rPr/w:del,w:del/w:r/w:delText"a"),w:p/w:r/w:t"b")',
+                ["b"],
+            ),
+            ('w:body/(w:p/(w:pPr/w:rPr/w:ins,w:ins/w:r/w:t"a"),w:p/w:r/w:t"b")', ["a", "b"]),
+            ('w:body/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:bookmarkEnd,w:p/w:r/w:t"b")', ["ab"]),
+            ('w:body/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:tbl,w:p/w:r/w:t"b")', ["a", "b"]),
+            ('w:body/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:sectPr)', ["a"]),
+            ('w:tc/(w:p/(w:pPr/w:rPr/w:del,w:r/w:t"a"),w:p/w:r/w:t"b")', ["ab"]),
+            ('w:tc/(w:p/w:r/w:t"a",w:p/(w:pPr/w:rPr/w:del,w:r/w:t"b"))', ["a", "b"]),
+        ],
+    )
+    def it_joins_paragraphs_as_the_final_view_of_tracked_changes_does(
+        self, blkcntnr_cxml: str, expected_texts: list[str], document_: Mock
+    ):
+        blkcntnr = BlockItemContainer(cast(CT_Body, element(blkcntnr_cxml)), document_)
+
+        paragraphs = blkcntnr.paragraphs
+
+        assert all(isinstance(p, Paragraph) for p in paragraphs)
+        assert [p.text for p in paragraphs] == expected_texts
 
     @pytest.mark.parametrize(
         ("blkcntnr_cxml", "expected_count"),

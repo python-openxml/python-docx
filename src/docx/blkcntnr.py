@@ -8,7 +8,7 @@ specialized ones like structured document tags.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterator
+from typing import TYPE_CHECKING, Iterable, Iterator
 
 from typing_extensions import TypeAlias
 
@@ -73,18 +73,17 @@ class BlockItemContainer(StoryChild):
 
     def iter_inner_content(self) -> Iterator[Paragraph | Table]:
         """Generate each `Paragraph` or `Table` in this container in document order."""
-        from docx.table import Table
-
-        for element in self._element.inner_content_elements:
-            yield (Paragraph(element, self) if isinstance(element, CT_P) else Table(element, self))
+        return iter_final_view_blocks(self._element.inner_content_elements, self)
 
     @property
     def paragraphs(self):
         """A list containing the paragraphs in this container, in document order.
 
-        Read-only.
+        The paragraphs are those shown in Word's Final view of tracked changes: when the
+        mark ending a paragraph is a tracked deletion, that paragraph and the next one are
+        a single |Paragraph|. Read-only.
         """
-        return [Paragraph(p, self) for p in self._element.p_lst]
+        return [Paragraph(p, self) for p in self._element.p_lst if not p.is_joined_to_next]
 
     @property
     def tables(self):
@@ -99,3 +98,20 @@ class BlockItemContainer(StoryChild):
     def _add_paragraph(self):
         """Return paragraph newly added to the end of the content in this container."""
         return Paragraph(self._element.add_p(), self)
+
+
+def iter_final_view_blocks(
+    elements: Iterable[CT_P | CT_Tbl], parent: t.ProvidesStoryPart
+) -> Iterator[Paragraph | Table]:
+    """Generate the paragraphs and tables of `elements` as Word's Final view shows them.
+
+    Paragraphs joined to the next one by a tracked deletion of their mark are part of the
+    |Paragraph| that follows, so they are not generated on their own.
+    """
+    from docx.table import Table
+
+    for element in elements:
+        if not isinstance(element, CT_P):
+            yield Table(element, parent)
+        elif not element.is_joined_to_next:
+            yield Paragraph(element, parent)

@@ -387,3 +387,59 @@ When the color type is `MSO_COLOR_TYPE.THEME`, the
 
     >>> font.color.theme_color
     ACCENT_1 (5)
+
+
+Tracked changes
+---------------
+
+A document edited with *Track Changes* turned on records each insertion,
+deletion and move as a pending revision until a reviewer accepts or rejects
+it. |docx| reads such a document the way Word shows it in its *Final* view
+(called *No Markup* in recent versions), which is the document as it would be
+if every pending revision were accepted:
+
+* Inserted text is included.
+* Deleted text is not.
+* Moved text appears at its new location only.
+
+This applies wherever paragraphs are found: the document body, table cells,
+headers and footers. The text, runs, hyperlinks and inner content of
+a paragraph all agree::
+
+    >>> paragraph.text
+    'The quick fox'
+    >>> [run.text for run in paragraph.runs]
+    ['The ', 'quick ', 'fox']
+
+Here "quick " is a tracked insertion, and a tracked deletion between it and
+"fox" is not shown.
+
+When the paragraph mark at the end of a paragraph is deleted, Word shows that
+paragraph and the next one as a single paragraph. |docx| does the same, so
+:attr:`.Document.paragraphs` and :meth:`.Document.iter_inner_content` produce
+one |Paragraph| object for them. A joined paragraph gets its style and
+paragraph formatting from the last of its parts, as it does in Word, and
+changing them changes that part only. A paragraph is never joined to a table,
+and a deleted mark on the last paragraph of the body, a table cell, a header
+or a footer joins nothing.
+
+:attr:`.Paragraph.has_tracked_changes` tells whether a paragraph has any
+pending insertion, deletion or move, including a change to its paragraph
+mark. Formatting changes are not counted::
+
+    >>> [p.has_tracked_changes for p in document.paragraphs]
+    [True, False, False]
+
+Editing a paragraph never accepts or rejects a revision, and the edit is not
+itself recorded as a tracked change:
+
+* :meth:`.Paragraph.add_run` adds the run at the end of the paragraph, after
+  the last of its parts when it is a joined paragraph.
+* :meth:`.Paragraph.insert_paragraph_before` inserts the new paragraph before
+  the first of its parts.
+* :meth:`.Paragraph.clear` and assigning to :attr:`.Paragraph.text` remove
+  only the content shown in the Final view. Deleted and moved-away text stays
+  in the document, as does a pending change to a paragraph mark. Text
+  assigned to :attr:`.Paragraph.text` is added as an ordinary run.
+
+A document without tracked changes behaves as it always has.

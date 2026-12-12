@@ -273,6 +273,26 @@ class DescribeSection:
         assert isinstance(p, Paragraph)
         assert p.text == "P9"
 
+    def it_iterates_a_paragraph_joined_across_a_section_break_in_the_later_section(
+        self, document_part_: Mock
+    ):
+        """The mark of the paragraph that ends the first section is a tracked deletion."""
+        document_elm = cast(
+            CT_Document,
+            element(
+                'w:document/w:body/(w:p/w:r/w:t"a"'
+                ',w:p/(w:pPr/(w:rPr/w:del,w:sectPr),w:r/w:t"b")'
+                ',w:p/w:r/w:t"c",w:p/w:r/w:t"d",w:sectPr)'
+            ),
+        )
+        sections = Sections(document_elm, document_part_)
+
+        assert len(sections) == 2
+        assert [
+            [block.text for block in section.iter_inner_content() if isinstance(block, Paragraph)]
+            for section in sections
+        ] == [["a"], ["bc", "d"]]
+
     @pytest.mark.parametrize(
         ("sectPr_cxml", "expected_value"),
         [
