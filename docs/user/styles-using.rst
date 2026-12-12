@@ -146,7 +146,8 @@ a list of the styles the document uses, in the order they appear in
 A style is in use when:
 
 * It is applied to a paragraph, run or table in the document body, in
-  a header or footer of any section, or in a comment. That includes content
+  a header or footer of any section, in a comment, or in a footnote or
+  endnote. That includes content
   inside table cells, hyperlinks, content controls, text boxes and tracked
   changes, and the style a tracked formatting change replaced.
 * A numbering definition names it, whether or not a paragraph uses that list.

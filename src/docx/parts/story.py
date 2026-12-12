@@ -16,6 +16,9 @@ if TYPE_CHECKING:
     from docx.parts.document import DocumentPart
     from docx.styles.style import BaseStyle
 
+# -- selects the id of each paragraph, character and table style applied below an element --
+APPLIED_STYLE_IDS_XPATH = ".//w:pStyle/@w:val | .//w:rStyle/@w:val | .//w:tblStyle/@w:val"
+
 
 class StoryPart(XmlPart):
     """Base class for story parts.
@@ -100,7 +103,7 @@ class StoryPart(XmlPart):
         nested tables, links, content controls, text boxes and recorded tracked changes are
         included.
         """
-        return set(element.xpath(".//w:pStyle/@w:val | .//w:rStyle/@w:val | .//w:tblStyle/@w:val"))
+        return set(element.xpath(APPLIED_STYLE_IDS_XPATH))
 
     def used_styles_in(self, element: BaseOxmlElement) -> List[BaseStyle]:
         """Styles applied within `element` and the styles they need, in styles order."""

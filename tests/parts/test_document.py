@@ -12,6 +12,7 @@ from docx.opc.constants import CONTENT_TYPE as CT
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.coreprops import CoreProperties
 from docx.opc.packuri import PackURI
+from docx.opc.part import Part
 from docx.package import Package
 from docx.parts.comments import CommentsPart
 from docx.parts.document import DocumentPart
@@ -23,7 +24,7 @@ from docx.settings import Settings
 from docx.styles.style import BaseStyle
 from docx.styles.styles import Styles
 
-from ..unitutil.cxml import element
+from ..unitutil.cxml import element, xml
 from ..unitutil.mock import (
     FixtureRequest,
     Mock,
@@ -281,6 +282,38 @@ class DescribeDocumentPart:
             "InCommentsPart",
             "InNumberingPart",
         }
+
+    @pytest.mark.parametrize(
+        ("partname", "content_type", "reltype", "root_tag"),
+        [
+            ("footnotes", CT.WML_FOOTNOTES, RT.FOOTNOTES, "w:footnotes"),
+            ("endnotes", CT.WML_ENDNOTES, RT.ENDNOTES, "w:endnotes"),
+        ],
+    )
+    def it_counts_the_styles_used_in_footnotes_and_endnotes(
+        self,
+        partname: str,
+        content_type: str,
+        reltype: str,
+        root_tag: str,
+        styles_prop_: Mock,
+        package_: Mock,
+    ):
+        """These parts have no custom part class so are loaded as a generic `Part`."""
+        styles_prop_.return_value = Styles(element("w:styles"))
+        document_part = DocumentPart(
+            PackURI("/word/document.xml"), CT.WML_DOCUMENT, element("w:document"), package_
+        )
+        notes_xml = xml(
+            "%s/w:%s/w:p/(w:pPr/w:pStyle{w:val=NoteText},w:r/w:rPr/w:rStyle{w:val=NoteRef})"
+            % (root_tag, partname[:-1])
+        )
+        notes_part = Part(
+            PackURI(f"/word/{partname}.xml"), content_type, notes_xml.encode("utf-8"), package_
+        )
+        document_part.relate_to(notes_part, reltype)
+
+        assert document_part.used_style_ids == {"NoteText", "NoteRef"}
 
     def it_does_not_add_a_part_to_find_the_styles_in_use(self, styles_prop_: Mock, package_: Mock):
         styles_prop_.return_value = Styles(element("w:styles"))

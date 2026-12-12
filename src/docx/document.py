@@ -252,9 +252,10 @@ class Document(ElementProxy):
     def used_styles(self) -> List[BaseStyle]:
         """The styles this document uses, in the order of `.styles`.
 
-        A style is used when it's applied in the body, a header or footer or a comment, when
-        a numbering definition names it, when it's the default style of its type, or when
-        a used style is based on it, continues with it or is linked to it.
+        A style is used when it's applied in the body, a header or footer, a comment or
+        a footnote or endnote, when a numbering definition names it, when it's the default
+        style of its type, or when a used style is based on it, continues with it or is
+        linked to it.
         """
         return self._part.styles_in_use(self._part.used_style_ids)
 
