@@ -131,6 +131,52 @@ A style can be removed from the document simply by calling its
    'Normal' in the case of a paragraph.
 
 
+Find and remove unused styles
+-----------------------------
+
+A document, and especially a template that has been in use for a while, tends
+to collect styles nothing uses anymore. :attr:`.Document.used_styles` is
+a list of the styles the document uses, in the order they appear in
+:attr:`.Document.styles`::
+
+    >>> document = Document('report-template.docx')
+    >>> [style.name for style in document.used_styles]
+    ['Normal', 'Heading 1', 'Default Paragraph Font', 'Normal Table', ...]
+
+A style is in use when:
+
+* It is applied to a paragraph, run or table in the document body, in
+  a header or footer of any section, or in a comment. That includes content
+  inside table cells, hyperlinks, content controls, text boxes and tracked
+  changes, and the style a tracked formatting change replaced.
+* A numbering definition names it, whether or not a paragraph uses that list.
+* It is the default style for its type.
+* A style in use needs it. A style needs its base style, its next-paragraph
+  style and its linked style (the character style paired with a paragraph
+  style, such as 'Heading 1 Char' for 'Heading 1'), and whatever those need in
+  turn.
+
+A header, footer or comment has its own :attr:`~._Header.used_styles`
+property, listing the styles applied in that story alone and the styles those
+need::
+
+    >>> header = document.sections[0].header
+    >>> [style.name for style in header.used_styles]
+    ['Normal', 'Header', 'Header Char', 'Default Paragraph Font']
+
+:meth:`.Document.remove_unused_styles` deletes the custom styles that are not
+in use and returns their names::
+
+    >>> document.remove_unused_styles()
+    ['Old Letterhead', 'Pasted Body Text']
+    >>> document.remove_unused_styles()
+    []
+
+Built-in styles are never removed, as in Word, and neither is a custom style
+that a remaining style needs, so no content and no style is left referring to
+a style that is gone.
+
+
 Define character formatting
 ---------------------------
 
