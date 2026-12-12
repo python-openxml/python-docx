@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import IO, TYPE_CHECKING, Iterator, List, Sequence
+from typing import IO, TYPE_CHECKING, Iterator, List, Sequence, cast
 
 from docx.blkcntnr import BlockItemContainer
 from docx.enum.section import WD_SECTION
@@ -18,9 +18,10 @@ if TYPE_CHECKING:
     import docx.types as t
     from docx.comments import Comment, Comments
     from docx.oxml.document import CT_Body, CT_Document
+    from docx.oxml.styles import CT_Styles
     from docx.parts.document import DocumentPart
     from docx.settings import Settings
-    from docx.styles.style import ParagraphStyle, _TableStyle
+    from docx.styles.style import BaseStyle, ParagraphStyle, _TableStyle
     from docx.table import Table
     from docx.text.paragraph import Paragraph
 
@@ -203,6 +204,24 @@ class Document(ElementProxy):
         """
         self._part.save(path_or_stream)
 
+    def remove_unused_styles(self) -> List[str]:
+        """Remove every custom style this document doesn't use; return their names.
+
+        Built-in styles are never removed, and neither is any style a kept style is based
+        on, continues with or is linked to. Names are in the order of `.styles`.
+        """
+        styles = self.styles
+        builtin_ids = {style.style_id for style in styles if style.builtin}
+        styles_elm = cast("CT_Styles", styles.element)
+        keep_ids = styles_elm.with_dependencies(self._part.used_style_ids | builtin_ids)
+        removed: List[str] = []
+        for style in list(styles):
+            if style.style_id in keep_ids:
+                continue
+            removed.append(style.name)
+            style.delete()
+        return removed
+
     @property
     def sections(self) -> Sections:
         """|Sections| object providing access to each section in this document."""
@@ -228,6 +247,17 @@ class Document(ElementProxy):
         list.
         """
         return self._body.tables
+
+    @property
+    def used_styles(self) -> List[BaseStyle]:
+        """The styles this document uses, in the order of `.styles`.
+
+        A style is used when it's applied in the body, a header or footer, a comment or
+        a footnote or endnote, when a numbering definition names it, when it's the default
+        style of its type, or when a used style is based on it, continues with it or is
+        linked to it.
+        """
+        return self._part.styles_in_use(self._part.used_style_ids)
 
     @property
     def _block_width(self) -> Length:

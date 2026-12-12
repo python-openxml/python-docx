@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import IO, TYPE_CHECKING, Tuple, cast
+from typing import IO, TYPE_CHECKING, List, Set, Tuple, cast
 
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.part import XmlPart
@@ -12,8 +12,12 @@ from docx.shared import Length, lazyproperty
 if TYPE_CHECKING:
     from docx.enum.style import WD_STYLE_TYPE
     from docx.image.image import Image
+    from docx.oxml.xmlchemy import BaseOxmlElement
     from docx.parts.document import DocumentPart
     from docx.styles.style import BaseStyle
+
+# -- selects the id of each paragraph, character and table style applied below an element --
+APPLIED_STYLE_IDS_XPATH = ".//w:pStyle/@w:val | .//w:rStyle/@w:val | .//w:tblStyle/@w:val"
 
 
 class StoryPart(XmlPart):
@@ -86,6 +90,24 @@ class StoryPart(XmlPart):
         if not used_ids:
             return 1
         return max(used_ids) + 1
+
+    @property
+    def style_ids_in_use(self) -> Set[str]:
+        """Ids of the paragraph, character and table styles applied anywhere in this story."""
+        return self.style_ids_in(self._element)
+
+    def style_ids_in(self, element: BaseOxmlElement) -> Set[str]:
+        """Ids of the paragraph, character and table styles applied within `element`.
+
+        Every `w:pStyle`, `w:rStyle` and `w:tblStyle` counts, wherever it sits, so styles in
+        nested tables, links, content controls, text boxes and recorded tracked changes are
+        included.
+        """
+        return set(element.xpath(APPLIED_STYLE_IDS_XPATH))
+
+    def used_styles_in(self, element: BaseOxmlElement) -> List[BaseStyle]:
+        """Styles applied within `element` and the styles they need, in styles order."""
+        return self._document_part.styles_in_use(self.style_ids_in(element))
 
     @lazyproperty
     def _document_part(self) -> DocumentPart:

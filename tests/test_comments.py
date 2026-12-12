@@ -241,6 +241,17 @@ class DescribeComment:
         assert len(paragraphs) == 2
         assert [para.text for para in paragraphs] == ["First para", "Second para"]
 
+    def it_knows_the_styles_it_uses(self, comments_part_: Mock):
+        comment_elm = cast(CT_Comment, element("w:comment{w:id=42}/w:p"))
+        comments_part_.part = comments_part_
+        comments_part_.used_styles_in.return_value = ["style_1_", "style_2_"]
+        comment = Comment(comment_elm, comments_part_)
+
+        used_styles = comment.used_styles
+
+        comments_part_.used_styles_in.assert_called_once_with(comment_elm)
+        assert used_styles == ["style_1_", "style_2_"]
+
     def it_can_update_the_comment_author(self, comments_part_: Mock):
         comment_elm = cast(CT_Comment, element("w:comment{w:id=42,w:author=Old Author}"))
         comment = Comment(comment_elm, comments_part_)

@@ -42,6 +42,45 @@ def given_a_document_having_no_styles_part(context):
     context.document = Document(docx_path)
 
 
+@given("a document having used and unused custom styles")
+def given_a_document_having_used_and_unused_custom_styles(context):
+    document = Document()
+    styles = document.styles
+    for name, style_type in (
+        ("Unused Para", WD_STYLE_TYPE.PARAGRAPH),
+        ("Base Para", WD_STYLE_TYPE.PARAGRAPH),
+        ("Body Para", WD_STYLE_TYPE.PARAGRAPH),
+        ("Body Char", WD_STYLE_TYPE.CHARACTER),
+        ("Unused Char", WD_STYLE_TYPE.CHARACTER),
+        ("Body Table", WD_STYLE_TYPE.TABLE),
+        ("Header Para", WD_STYLE_TYPE.PARAGRAPH),
+        ("Page Label", WD_STYLE_TYPE.CHARACTER),
+        ("Comment Para", WD_STYLE_TYPE.PARAGRAPH),
+        ("Unused Table", WD_STYLE_TYPE.TABLE),
+    ):
+        styles.add_style(name, style_type)
+    styles["Body Para"].base_style = styles["Base Para"]
+    paragraph = document.add_paragraph("Body ", style="Body Para")
+    run = paragraph.add_run("text", style="Body Char")
+    document.add_table(rows=1, cols=1, style="Body Table")
+    section = document.sections[0]
+    section.header.paragraphs[0].style = styles["Header Para"]
+    section.footer.paragraphs[0].add_run("Page", style="Page Label")
+    comment = document.add_comment(run, text="", author="Reviewer")
+    comment.paragraphs[0].style = styles["Comment Para"]
+    context.document = document
+    context.stories = {"header": section.header, "footer": section.footer, "comment": comment}
+    context.applied_style_names = [
+        "Body Para",
+        "Body Char",
+        "Body Table",
+        "Header Para",
+        "Page Label",
+        "Comment Para",
+    ]
+    context.unused_style_names = ["Unused Para", "Unused Char", "Unused Table"]
+
+
 @given("a latent style collection")
 def given_a_latent_style_collection(context):
     document = Document(test_docx("sty-known-styles"))
@@ -279,6 +318,11 @@ def when_I_call_add_style(context, name, type_str, builtin_str):
     styles.add_style(name, type, builtin=builtin)
 
 
+@when("I call document.remove_unused_styles()")
+def when_I_call_document_remove_unused_styles(context):
+    context.removed_style_names = context.document.remove_unused_styles()
+
+
 @when("I delete a latent style")
 def when_I_delete_a_latent_style(context):
     latent_styles = context.document.styles.latent_styles
@@ -293,6 +337,42 @@ def when_I_delete_a_style(context):
 
 
 # then =====================================================
+
+
+@then("calling document.remove_unused_styles() again returns an empty list")
+def then_calling_document_remove_unused_styles_again_returns_an_empty_list(context):
+    actual = context.document.remove_unused_styles()
+    assert actual == [], f"expected: [], got: {actual}"
+
+
+@then("document.used_styles contains the styles applied in the document")
+def then_document_used_styles_contains_the_styles_applied_in_the_document(context):
+    document = context.document
+    used_styles = document.used_styles
+    assert all(isinstance(style, BaseStyle) for style in used_styles)
+    for name in context.applied_style_names:
+        assert document.styles[name] in used_styles, f"{name!r} not in document.used_styles"
+
+
+@then("document.used_styles contains the styles those styles depend on")
+def then_document_used_styles_contains_the_styles_those_styles_depend_on(context):
+    names = [style.name for style in context.document.used_styles]
+    assert "Base Para" in names, f"'Base Para' not in {names}"
+
+
+@then("document.used_styles does not contain the unused styles")
+def then_document_used_styles_does_not_contain_the_unused_styles(context):
+    names = [style.name for style in context.document.used_styles]
+    for name in context.unused_style_names + ["Title"]:
+        assert name not in names, f"{name!r} is in document.used_styles"
+
+
+@then("document.used_styles is in the order of document.styles")
+def then_document_used_styles_is_in_the_order_of_document_styles(context):
+    document = context.document
+    actual = [style.name for style in document.used_styles]
+    expected = [style.name for style in document.styles if style.name in actual]
+    assert actual == expected, f"expected: {expected}, got: {actual}"
 
 
 @then("I can access a latent style by name")
@@ -364,6 +444,18 @@ def then_latent_styles_prop_name_is_value(context, prop_name, value):
     expected_value = bool_vals[value] if value in bool_vals else int(value)
     actual_value = getattr(latent_styles, prop_name)
     assert actual_value == expected_value
+
+
+@then("the used_styles of the {story} contains {style_name}")
+def then_the_used_styles_of_the_story_contains_style_name(context, story, style_name):
+    names = [style.name for style in context.stories[story].used_styles]
+    assert style_name in names, f"{style_name!r} not in {names}"
+
+
+@then("the used_styles of the {story} does not contain {style_name}")
+def then_the_used_styles_of_the_story_does_not_contain_style_name(context, story, style_name):
+    names = [style.name for style in context.stories[story].used_styles]
+    assert style_name not in names, f"{style_name!r} is in {names}"
 
 
 @then("len(latent_styles) is 137")
@@ -515,6 +607,34 @@ def then_the_deleted_style_is_not_in_the_styles_collection(context):
     except KeyError:
         return
     raise AssertionError("Style not deleted")
+
+
+@then("the names of the unused custom styles are returned")
+def then_the_names_of_the_unused_custom_styles_are_returned(context):
+    actual = context.removed_style_names
+    expected = context.unused_style_names
+    assert actual == expected, f"expected: {expected}, got: {actual}"
+
+
+@then("the styles in use are still in the styles collection")
+def then_the_styles_in_use_are_still_in_the_styles_collection(context):
+    styles = context.document.styles
+    for name in context.applied_style_names + ["Base Para"]:
+        assert name in styles, f"{name!r} not in styles"
+
+
+@then("the unused built-in styles are still in the styles collection")
+def then_the_unused_built_in_styles_are_still_in_the_styles_collection(context):
+    styles = context.document.styles
+    for name in ("Title", "Heading 1", "Quote"):
+        assert name in styles, f"{name!r} not in styles"
+
+
+@then("the unused custom styles are not in the styles collection")
+def then_the_unused_custom_styles_are_not_in_the_styles_collection(context):
+    styles = context.document.styles
+    for name in context.unused_style_names:
+        assert name not in styles, f"{name!r} is still in styles"
 
 
 @then("the document has one additional latent style")

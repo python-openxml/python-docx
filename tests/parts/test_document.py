@@ -2,6 +2,8 @@
 
 """Unit test suite for the docx.parts.document module."""
 
+from __future__ import annotations
+
 import pytest
 
 from docx.comments import Comments
@@ -10,6 +12,7 @@ from docx.opc.constants import CONTENT_TYPE as CT
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.coreprops import CoreProperties
 from docx.opc.packuri import PackURI
+from docx.opc.part import Part
 from docx.package import Package
 from docx.parts.comments import CommentsPart
 from docx.parts.document import DocumentPart
@@ -21,7 +24,7 @@ from docx.settings import Settings
 from docx.styles.style import BaseStyle
 from docx.styles.styles import Styles
 
-from ..unitutil.cxml import element
+from ..unitutil.cxml import element, xml
 from ..unitutil.mock import (
     FixtureRequest,
     Mock,
@@ -226,6 +229,137 @@ class DescribeDocumentPart:
 
         styles_.get_style_id.assert_called_once_with(style_, WD_STYLE_TYPE.CHARACTER)
         assert style_id == "BodyCharacter"
+
+    def it_knows_the_ids_of_the_styles_used_anywhere_in_the_document(
+        self, styles_prop_: Mock, package_: Mock
+    ):
+        styles_prop_.return_value = Styles(
+            element(
+                "w:styles/(w:style{w:type=paragraph,w:styleId=Normal,w:default=1}"
+                ",w:style{w:type=paragraph,w:styleId=Unused})"
+            )
+        )
+        document_part = DocumentPart(
+            PackURI("/word/document.xml"),
+            CT.WML_DOCUMENT,
+            element("w:document/w:body/w:p/w:pPr/w:pStyle{w:val=Body}"),
+            package_,
+        )
+        for part_cls, partname, content_type, reltype, cxml in [
+            (HeaderPart, "header1", CT.WML_HEADER, RT.HEADER, "w:hdr/w:p/w:pPr/w:pStyle"),
+            (FooterPart, "footer1", CT.WML_FOOTER, RT.FOOTER, "w:ftr/w:p/w:r/w:rPr/w:rStyle"),
+            (
+                CommentsPart,
+                "comments",
+                CT.WML_COMMENTS,
+                RT.COMMENTS,
+                "w:comments/w:comment/w:p/w:pPr/w:pStyle",
+            ),
+            (
+                NumberingPart,
+                "numbering",
+                CT.WML_NUMBERING,
+                RT.NUMBERING,
+                "w:numbering/w:abstractNum/w:lvl/w:pStyle",
+            ),
+        ]:
+            part = part_cls(
+                PackURI(f"/word/{partname}.xml"),
+                content_type,
+                element("%s{w:val=In%s}" % (cxml, part_cls.__name__)),
+                package_,
+            )
+            document_part.relate_to(part, reltype)
+        document_part.relate_to("https://example.com/", RT.HYPERLINK, is_external=True)
+
+        style_ids = document_part.used_style_ids
+
+        assert style_ids == {
+            "Body",
+            "Normal",
+            "InHeaderPart",
+            "InFooterPart",
+            "InCommentsPart",
+            "InNumberingPart",
+        }
+
+    @pytest.mark.parametrize(
+        ("partname", "content_type", "reltype", "root_tag"),
+        [
+            ("footnotes", CT.WML_FOOTNOTES, RT.FOOTNOTES, "w:footnotes"),
+            ("endnotes", CT.WML_ENDNOTES, RT.ENDNOTES, "w:endnotes"),
+        ],
+    )
+    def it_counts_the_styles_used_in_footnotes_and_endnotes(
+        self,
+        partname: str,
+        content_type: str,
+        reltype: str,
+        root_tag: str,
+        styles_prop_: Mock,
+        package_: Mock,
+    ):
+        """These parts have no custom part class so are loaded as a generic `Part`."""
+        styles_prop_.return_value = Styles(element("w:styles"))
+        document_part = DocumentPart(
+            PackURI("/word/document.xml"), CT.WML_DOCUMENT, element("w:document"), package_
+        )
+        notes_xml = xml(
+            "%s/w:%s/w:p/(w:pPr/w:pStyle{w:val=NoteText},w:r/w:rPr/w:rStyle{w:val=NoteRef})"
+            % (root_tag, partname[:-1])
+        )
+        notes_part = Part(
+            PackURI(f"/word/{partname}.xml"), content_type, notes_xml.encode("utf-8"), package_
+        )
+        document_part.relate_to(notes_part, reltype)
+
+        assert document_part.used_style_ids == {"NoteText", "NoteRef"}
+
+    def it_does_not_add_a_part_to_find_the_styles_in_use(self, styles_prop_: Mock, package_: Mock):
+        styles_prop_.return_value = Styles(element("w:styles"))
+        document_part = DocumentPart(
+            PackURI("/word/document.xml"), CT.WML_DOCUMENT, element("w:document"), package_
+        )
+
+        style_ids = document_part.used_style_ids
+
+        assert style_ids == set()
+        assert len(document_part.rels) == 0
+
+    @pytest.mark.parametrize(
+        ("style_ids", "expected_names"),
+        [
+            (set(), []),
+            ({"Missing"}, []),
+            ({"Body"}, ["Base", "Body"]),
+            ({"After", "Body", "Missing"}, ["Base", "Body", "After"]),
+            ({"Heading"}, ["Base", "Heading", "After", "Heading Char"]),
+        ],
+    )
+    def it_provides_the_styles_in_use_and_those_they_depend_on_in_styles_order(
+        self, style_ids: set[str], expected_names: list[str], styles_prop_: Mock, package_: Mock
+    ):
+        styles_prop_.return_value = Styles(
+            element(
+                "w:styles/(w:style{w:type=paragraph,w:styleId=Base}/w:name{w:val=Base}"
+                ",w:style{w:type=paragraph,w:styleId=Body}/(w:name{w:val=Body}"
+                ",w:basedOn{w:val=Base})"
+                ",w:style{w:type=paragraph,w:styleId=Heading}/(w:name{w:val=Heading}"
+                ",w:basedOn{w:val=Base},w:next{w:val=After},w:link{w:val=HeadingChar})"
+                ",w:style{w:type=paragraph,w:styleId=After}/w:name{w:val=After}"
+                ",w:style{w:type=character,w:styleId=HeadingChar}/(w:name{w:val=Heading Char}"
+                ",w:link{w:val=Heading})"
+                ",w:style{w:type=table,w:styleId=Unused}/w:name{w:val=Unused})"
+            )
+        )
+        document_part = DocumentPart(
+            PackURI("/word/document.xml"), CT.WML_DOCUMENT, element("w:document"), package_
+        )
+
+        styles = document_part.styles_in_use(style_ids)
+
+        assert all(isinstance(s, BaseStyle) for s in styles)
+        assert [s.name for s in styles] == expected_names
 
     def it_provides_access_to_its_comments_part_to_help(
         self, package_: Mock, part_related_by_: Mock, comments_part_: Mock

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import TYPE_CHECKING, Iterator
+from typing import TYPE_CHECKING, Iterator, List
 
 from docx.blkcntnr import BlockItemContainer
 
 if TYPE_CHECKING:
     from docx.oxml.comments import CT_Comment, CT_Comments
     from docx.parts.comments import CommentsPart
-    from docx.styles.style import ParagraphStyle
+    from docx.styles.style import BaseStyle, ParagraphStyle
     from docx.text.paragraph import Paragraph
 
 
@@ -143,6 +143,14 @@ class Comment(BlockItemContainer):
     @initials.setter
     def initials(self, value: str | None):
         self._comment_elm.initials = value
+
+    @property
+    def used_styles(self) -> List[BaseStyle]:
+        """The styles applied in this comment and the styles they need.
+
+        In the order of `document.styles`.
+        """
+        return self.part.used_styles_in(self._comment_elm)
 
     @property
     def text(self) -> str:

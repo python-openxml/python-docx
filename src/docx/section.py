@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from docx.parts.document import DocumentPart
     from docx.parts.story import StoryPart
     from docx.shared import Length
+    from docx.styles.style import BaseStyle
 
 
 class Section:
@@ -325,6 +326,19 @@ class _BaseHeaderFooter(BlockItemContainer):
             self._add_definition()
 
     @property
+    def used_styles(self) -> List[BaseStyle]:
+        """The styles applied in this header/footer and the styles they need.
+
+        In the order of `document.styles`. A header/footer linked to the prior section
+        reports the styles of the definition it inherits; one with no definition at all
+        reports none, and no definition is added.
+        """
+        definition = self._existing_definition
+        if definition is None:
+            return []
+        return definition.used_styles_in(definition.element)
+
+    @property
     def part(self) -> HeaderPart | FooterPart:
         """The |HeaderPart| or |FooterPart| for this header/footer.
 
@@ -352,6 +366,16 @@ class _BaseHeaderFooter(BlockItemContainer):
     def _element(self):
         """`w:hdr` or `w:ftr` element, root of header/footer part."""
         return self._get_or_add_definition().element
+
+    @property
+    def _existing_definition(self) -> HeaderPart | FooterPart | None:
+        """The part this header/footer shows, inherited if linked, or |None| if none exists."""
+        if self._has_definition:
+            return self._definition
+        prior_headerfooter = self._prior_headerfooter
+        if prior_headerfooter is None:
+            return None
+        return prior_headerfooter._existing_definition
 
     def _get_or_add_definition(self) -> HeaderPart | FooterPart:
         """Return HeaderPart or FooterPart object for this section.

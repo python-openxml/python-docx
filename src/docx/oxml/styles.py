@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Iterable, List, Set
+
 from docx.enum.style import WD_STYLE_TYPE
 from docx.oxml.simpletypes import ST_DecimalNumber, ST_OnOff, ST_String
 from docx.oxml.xmlchemy import (
@@ -119,6 +121,7 @@ class CT_Style(BaseOxmlElement):
     name = ZeroOrOne("w:name", successors=_tag_seq[1:])
     basedOn = ZeroOrOne("w:basedOn", successors=_tag_seq[3:])
     next = ZeroOrOne("w:next", successors=_tag_seq[4:])
+    link = ZeroOrOne("w:link", successors=_tag_seq[5:])
     uiPriority = ZeroOrOne("w:uiPriority", successors=_tag_seq[8:])
     semiHidden = ZeroOrOne("w:semiHidden", successors=_tag_seq[9:])
     unhideWhenUsed = ZeroOrOne("w:unhideWhenUsed", successors=_tag_seq[10:])
@@ -164,6 +167,15 @@ class CT_Style(BaseOxmlElement):
         if base_style is None:
             return None
         return base_style
+
+    @property
+    def depends_on_ids(self) -> List[str]:
+        """Style ids this style names as its base, next-paragraph and linked style."""
+        return [
+            child.val
+            for child in (self.basedOn, self.next, self.link)
+            if child is not None and child.val
+        ]
 
     def delete(self):
         """Remove this `w:style` element from its parent `w:styles` element."""
@@ -298,6 +310,30 @@ class CT_Styles(BaseOxmlElement):
             return None
         # spec calls for last default in document order
         return default_styles_for_type[-1]
+
+    @property
+    def default_style_ids(self) -> Set[str]:
+        """Style ids of the default style of each style type that has one."""
+        defaults = (self.default_for(style_type) for style_type in WD_STYLE_TYPE)
+        return {style.styleId for style in defaults if style is not None and style.styleId}
+
+    def with_dependencies(self, style_ids: Iterable[str]) -> Set[str]:
+        """`style_ids` plus the id of every style they depend on, directly or not.
+
+        Dependencies are the base, next-paragraph and linked styles of each style, followed
+        until no new style is found. An id that names no style here is kept but not followed.
+        """
+        found = set(style_ids)
+        pending = list(found)
+        while pending:
+            style = self.get_by_id(pending.pop())
+            if style is None:
+                continue
+            for style_id in style.depends_on_ids:
+                if style_id not in found:
+                    found.add(style_id)
+                    pending.append(style_id)
+        return found
 
     def get_by_id(self, styleId: str) -> CT_Style | None:
         """`w:style` child where @styleId = `styleId`.
