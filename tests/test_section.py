@@ -655,6 +655,59 @@ class Describe_BaseHeaderFooter:
         _add_definition_.assert_called_once_with(header)
         assert header_part is header_part_
 
+    def it_knows_the_styles_it_uses(
+        self,
+        header: _BaseHeaderFooter,
+        _has_definition_prop_: Mock,
+        _definition_prop_: Mock,
+        header_part_: Mock,
+    ):
+        hdr = element("w:hdr")
+        _has_definition_prop_.return_value = True
+        _definition_prop_.return_value = header_part_
+        header_part_.element = hdr
+        header_part_.used_styles_in.return_value = ["style_1_", "style_2_"]
+
+        used_styles = header.used_styles
+
+        header_part_.used_styles_in.assert_called_once_with(hdr)
+        assert used_styles == ["style_1_", "style_2_"]
+
+    def but_it_uses_the_styles_of_the_prior_definition_when_it_is_linked(
+        self,
+        header: _BaseHeaderFooter,
+        _has_definition_prop_: Mock,
+        _prior_headerfooter_prop_: Mock,
+        prior_headerfooter_: Mock,
+        header_part_: Mock,
+    ):
+        hdr = element("w:hdr")
+        _has_definition_prop_.return_value = False
+        _prior_headerfooter_prop_.return_value = prior_headerfooter_
+        prior_headerfooter_._existing_definition = header_part_
+        header_part_.element = hdr
+        header_part_.used_styles_in.return_value = ["style_"]
+
+        used_styles = header.used_styles
+
+        header_part_.used_styles_in.assert_called_once_with(hdr)
+        assert used_styles == ["style_"]
+
+    def and_it_uses_no_styles_and_adds_no_definition_when_there_is_none_to_inherit(
+        self,
+        header: _BaseHeaderFooter,
+        _has_definition_prop_: Mock,
+        _prior_headerfooter_prop_: Mock,
+        _add_definition_: Mock,
+    ):
+        _has_definition_prop_.return_value = False
+        _prior_headerfooter_prop_.return_value = None
+
+        used_styles = header.used_styles
+
+        assert used_styles == []
+        _add_definition_.assert_not_called()
+
     # -- fixture -----------------------------------------------------
 
     @pytest.fixture

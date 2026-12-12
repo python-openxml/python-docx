@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import IO, TYPE_CHECKING, cast
+from typing import IO, TYPE_CHECKING, List, Set, cast
 
 from docx.document import Document
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from docx.comments import Comments
     from docx.enum.style import WD_STYLE_TYPE
     from docx.opc.coreprops import CoreProperties
+    from docx.oxml.styles import CT_Styles
     from docx.settings import Settings
     from docx.styles.style import BaseStyle
 
@@ -118,6 +119,33 @@ class DocumentPart(StoryPart):
         """A |Settings| object providing access to the settings in the settings part of
         this document."""
         return self._settings_part.settings
+
+    @property
+    def used_style_ids(self) -> Set[str]:
+        """Ids of the styles applied or named anywhere in this document's content.
+
+        Covers the body, every header and footer, the comments, the numbering definitions
+        and the default style of each type. Parts the document doesn't have are not created.
+        """
+        styles_elm = cast("CT_Styles", self.styles.element)
+        style_ids = self.style_ids_in_use | styles_elm.default_style_ids
+        for rel in self.rels.values():
+            if rel.is_external:
+                continue
+            part = rel.target_part
+            if isinstance(part, (HeaderPart, FooterPart, CommentsPart, NumberingPart)):
+                style_ids |= part.style_ids_in_use
+        return style_ids
+
+    def styles_in_use(self, style_ids: Set[str]) -> List[BaseStyle]:
+        """Styles with an id in `style_ids` or needed by one, in the order of `.styles`.
+
+        A style needs the styles it's based on, continues with or is linked to, followed
+        through the whole chain. Ids that name no style are ignored.
+        """
+        styles = self.styles
+        used_ids = cast("CT_Styles", styles.element).with_dependencies(style_ids)
+        return [style for style in styles if style.style_id in used_ids]
 
     @property
     def styles(self):

@@ -30,6 +30,75 @@ class DescribeStoryPart:
         assert rId == "rId42"
         assert image is image_
 
+    @pytest.mark.parametrize(
+        ("cxml", "expected_value"),
+        [
+            ("w:hdr", set()),
+            ("w:hdr/w:p/w:r/w:rPr/w:b", set()),
+            ("w:hdr/w:p/w:pPr/w:pStyle{w:val=Header}", {"Header"}),
+            ("w:hdr/w:p/w:r/w:rPr/w:rStyle{w:val=Strong}", {"Strong"}),
+            ("w:hdr/w:tbl/w:tblPr/w:tblStyle{w:val=Grid}", {"Grid"}),
+            # -- style applied to the paragraph mark --
+            ("w:hdr/w:p/w:pPr/w:rPr/w:rStyle{w:val=Mark}", {"Mark"}),
+            # -- nested table, hyperlink, content controls and text box --
+            (
+                "w:hdr/w:tbl/w:tr/w:tc/(w:p/w:pPr/w:pStyle{w:val=Cell}"
+                ",w:tbl/w:tblPr/w:tblStyle{w:val=Inner})",
+                {"Cell", "Inner"},
+            ),
+            ("w:hdr/w:p/w:hyperlink/w:r/w:rPr/w:rStyle{w:val=Hyperlink}", {"Hyperlink"}),
+            (
+                "w:hdr/(w:sdt/w:sdtContent/w:p/(w:pPr/w:pStyle{w:val=Block}"
+                ",w:sdt/w:sdtContent/w:r/w:rPr/w:rStyle{w:val=Inline}))",
+                {"Block", "Inline"},
+            ),
+            ("w:hdr/w:p/w:r/w:pict/w:txbxContent/w:p/w:pPr/w:pStyle{w:val=Boxed}", {"Boxed"}),
+            # -- tracked changes, including the style in use before a tracked style change --
+            (
+                "w:hdr/w:p/(w:ins/w:r/w:rPr/w:rStyle{w:val=Inserted}"
+                ",w:del/w:r/w:rPr/w:rStyle{w:val=Deleted})",
+                {"Inserted", "Deleted"},
+            ),
+            (
+                "w:hdr/w:p/(w:pPr/(w:pStyle{w:val=New},w:pPrChange/w:pPr/w:pStyle{w:val=Old})"
+                ",w:r/w:rPr/w:rPrChange/w:rPr/w:rStyle{w:val=OldChar})",
+                {"New", "Old", "OldChar"},
+            ),
+            (
+                "w:hdr/w:tbl/w:tblPr/w:tblPrChange/w:tblPr/w:tblStyle{w:val=OldGrid}",
+                {"OldGrid"},
+            ),
+        ],
+    )
+    def it_knows_the_ids_of_the_styles_applied_in_its_story(self, cxml, expected_value):
+        story_part = StoryPart(None, None, element(cxml), None)
+        assert story_part.style_ids_in_use == expected_value
+
+    def it_knows_the_ids_of_the_styles_applied_within_one_element(self):
+        comments = element(
+            "w:comments/(w:comment/w:p/w:pPr/w:pStyle{w:val=One}"
+            ",w:comment/w:p/(w:pPr/w:pStyle{w:val=Two},w:r/w:rPr/w:rStyle{w:val=TwoChar}))"
+        )
+        story_part = StoryPart(None, None, comments, None)
+
+        assert story_part.style_ids_in(comments[1]) == {"Two", "TwoChar"}
+
+    def it_provides_the_styles_used_within_one_element(
+        self, _document_part_prop_, document_part_, style_
+    ):
+        comments = element(
+            "w:comments/(w:comment/w:p/w:pPr/w:pStyle{w:val=One}"
+            ",w:comment/w:p/w:pPr/w:pStyle{w:val=Two})"
+        )
+        _document_part_prop_.return_value = document_part_
+        document_part_.styles_in_use.return_value = [style_]
+        story_part = StoryPart(None, None, comments, None)
+
+        used_styles = story_part.used_styles_in(comments[0])
+
+        document_part_.styles_in_use.assert_called_once_with({"One"})
+        assert used_styles == [style_]
+
     def it_can_get_a_style_by_id_and_type(self, _document_part_prop_, document_part_, style_):
         style_id = "BodyText"
         style_type = WD_STYLE_TYPE.PARAGRAPH

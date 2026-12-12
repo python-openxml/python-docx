@@ -6,6 +6,7 @@ from docx.oxml.numbering import CT_Numbering
 from docx.parts.numbering import NumberingPart, _NumberingDefinitions
 
 from ..oxml.unitdata.numbering import a_num, a_numbering
+from ..unitutil.cxml import element
 from ..unitutil.mock import class_mock, instance_mock
 
 
@@ -20,6 +21,29 @@ class DescribeNumberingPart:
         numbering_definitions = numbering_part.numbering_definitions
         _NumberingDefinitions_.assert_called_once_with(numbering_elm_)
         assert numbering_definitions is numbering_definitions_
+
+    @pytest.mark.parametrize(
+        ("numbering_cxml", "expected_value"),
+        [
+            ("w:numbering", set()),
+            ("w:numbering/w:abstractNum/w:lvl/w:numFmt{w:val=decimal}", set()),
+            ("w:numbering/w:abstractNum/w:lvl/w:pStyle{w:val=ListNumber}", {"ListNumber"}),
+            ("w:numbering/w:abstractNum/w:styleLink{w:val=Legal}", {"Legal"}),
+            ("w:numbering/w:abstractNum/w:numStyleLink{w:val=Outline}", {"Outline"}),
+            ("w:numbering/w:num/w:lvlOverride/w:lvl/w:pStyle{w:val=Clause}", {"Clause"}),
+            (
+                "w:numbering/(w:abstractNum/(w:styleLink{w:val=Legal}"
+                ",w:lvl/w:pStyle{w:val=Clause},w:lvl/w:pStyle{w:val=SubClause})"
+                ",w:abstractNum/w:numStyleLink{w:val=Legal})",
+                {"Legal", "Clause", "SubClause"},
+            ),
+        ],
+    )
+    def it_knows_the_ids_of_the_styles_its_numbering_definitions_name(
+        self, numbering_cxml, expected_value
+    ):
+        numbering_part = NumberingPart(None, None, element(numbering_cxml), None)
+        assert numbering_part.style_ids_in_use == expected_value
 
     # fixtures -------------------------------------------------------
 

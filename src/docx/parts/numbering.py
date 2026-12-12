@@ -1,5 +1,7 @@
 """|NumberingPart| and closely related objects."""
 
+from typing import Set
+
 from ..opc.part import XmlPart
 from ..shared import lazyproperty
 
@@ -12,6 +14,19 @@ class NumberingPart(XmlPart):
     def new(cls) -> "NumberingPart":
         """Newly created numbering part, containing only the root ``<w:numbering>`` element."""
         raise NotImplementedError
+
+    @property
+    def style_ids_in_use(self) -> Set[str]:
+        """Ids of the styles named by the numbering definitions in this part.
+
+        These are the paragraph style of each list level and the numbering styles that
+        abstract numbering definitions link to or from.
+        """
+        return set(
+            self._element.xpath(
+                ".//w:lvl/w:pStyle/@w:val | .//w:styleLink/@w:val | .//w:numStyleLink/@w:val"
+            )
+        )
 
     @lazyproperty
     def numbering_definitions(self):
