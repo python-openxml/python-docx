@@ -8,7 +8,7 @@ class TabStops(ElementProxy):
     """A sequence of |TabStop| objects providing access to the tab stops of a paragraph
     or paragraph style.
 
-    Supports iteration, indexed access, del, and len(). It is accesed using the
+    Supports iteration, indexed access, del, and len(). It is accessed using the
     :attr:`~.ParagraphFormat.tab_stops` property of ParagraphFormat; it is not intended
     to be constructed directly.
     """

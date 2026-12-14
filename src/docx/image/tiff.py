@@ -66,14 +66,14 @@ class _TiffParser:
     @property
     def px_height(self):
         """The number of stacked rows of pixels in the image, |None| if the IFD contains
-        no ``ImageLength`` tag, the expected case when the TIFF is embeded in an Exif
+        no ``ImageLength`` tag, the expected case when the TIFF is embedded in an Exif
         image."""
         return self._ifd_entries.get(TIFF_TAG.IMAGE_LENGTH)
 
     @property
     def px_width(self):
         """The number of pixels in each row in the image, |None| if the IFD contains no
-        ``ImageWidth`` tag, the expected case when the TIFF is embeded in an Exif
+        ``ImageWidth`` tag, the expected case when the TIFF is embedded in an Exif
         image."""
         return self._ifd_entries.get(TIFF_TAG.IMAGE_WIDTH)
 

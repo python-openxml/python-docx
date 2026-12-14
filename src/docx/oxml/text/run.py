@@ -285,7 +285,7 @@ class _RunContentAppender:
         self.flush()
 
     def add_char(self, char: str):
-        """Process next character of input through finite state maching (FSM).
+        """Process next character of input through finite state machine (FSM).
 
         There are two possible states, buffer pending and not pending, but those are
         hidden behind the `.flush()` method which must be called at the end of text to

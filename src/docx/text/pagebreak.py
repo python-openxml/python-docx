@@ -60,7 +60,7 @@ class RenderedPageBreak(Parented):
         Note the returned paragraph *is divorced from the document body*. Any changes
         made to it will not be reflected in the document. It is intended to provide a
         familiar container (`Paragraph`) to interrogate for the content preceding this
-        page-break in the paragraph in which it occured.
+        page-break in the paragraph in which it occurred.
 
         Contains the entire hyperlink when this break occurs within a hyperlink.
         """

@@ -71,7 +71,7 @@ class CT_Comments(BaseOxmlElement):
         According to the schema, this can be any positive integer, as big as you like, and the
         default mechanism is to use `max() + 1`. However, if that yields a value larger than will
         fit in a 32-bit signed integer, we take a more deliberate approach to use the first
-        ununsed integer starting from 0.
+        unused integer starting from 0.
         """
         used_ids = [int(x) for x in self.xpath("./w:comment/@w:id")]
 

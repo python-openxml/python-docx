@@ -233,7 +233,7 @@ class Section:
     def start_type(self) -> WD_SECTION_START:
         """Type of page-break (if any) inserted at the start of this section.
 
-        For exmple, ``WD_SECTION_START.ODD_PAGE`` if the section should begin on the
+        For example, ``WD_SECTION_START.ODD_PAGE`` if the section should begin on the
         next odd page, possibly inserting two page-breaks instead of one.
         """
         return self._sectPr.start_type

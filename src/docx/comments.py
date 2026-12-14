@@ -102,7 +102,7 @@ class Comment(BlockItemContainer):
         """Return paragraph newly added to the end of the content in this container.
 
         The paragraph has `text` in a single run if present, and is given paragraph style `style`.
-        When `style` is |None| or ommitted, the "CommentText" paragraph style is applied, which is
+        When `style` is |None| or omitted, the "CommentText" paragraph style is applied, which is
         the default style for comments.
         """
         paragraph = super().add_paragraph(text, style)
