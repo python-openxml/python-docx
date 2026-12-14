@@ -166,7 +166,7 @@ class _MarkerFinder:
 
     def next(self, start):
         """Return a (marker_code, segment_offset) 2-tuple identifying and locating the
-        first marker in `stream` occuring after offset `start`.
+        first marker in `stream` occurring after offset `start`.
 
         The returned `segment_offset` points to the position immediately following the
         2-byte marker code, the start of the marker segment, for those markers that have
@@ -242,7 +242,7 @@ def _MarkerFactory(marker_code, stream, offset):
 class _Marker:
     """Base class for JFIF marker classes.
 
-    Represents a marker and its segment occuring in a JPEG byte stream.
+    Represents a marker and its segment occurring in a JPEG byte stream.
     """
 
     def __init__(self, marker_code, offset, segment_length):

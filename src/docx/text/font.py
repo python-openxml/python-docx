@@ -132,7 +132,7 @@ class Font(ElementProxy):
 
     @property
     def highlight_color(self) -> WD_COLOR_INDEX | None:
-        """Color of highlighing applied or |None| if not highlighted."""
+        """Color of highlighting applied or |None| if not highlighted."""
         rPr = self._element.rPr
         if rPr is None:
             return None

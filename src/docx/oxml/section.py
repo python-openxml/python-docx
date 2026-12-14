@@ -460,7 +460,7 @@ class _SectBlockElementIterator:
         # -- there" (end of prior section and end of this one) concept in XPath, but it
         # -- would be harder to follow because there are special cases (e.g. no prior
         # -- section) and the boundary expressions are fairly hairy. I also believe it
-        # -- would be computationally more expensive than doing it this straighforward
+        # -- would be computationally more expensive than doing it this straightforward
         # -- albeit (theoretically) slightly wasteful way.
 
         sectPr, sectPrs = self._sectPr, self._sectPrs

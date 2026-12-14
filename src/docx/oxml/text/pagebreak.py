@@ -39,7 +39,7 @@ class CT_LastRenderedPageBreak(BaseOxmlElement):
         NOTE: this `w:p` can itself contain one or more `w:renderedPageBreak` elements
         (when the paragraph contained more than one). While this is rare, the caller
         should treat this paragraph the same as other paragraphs and split it if
-        necessary in a folloing step or recursion.
+        necessary in a following step or recursion.
         """
         if not self == self._first_lrpb_in_p(self._enclosing_p):
             raise ValueError("only defined on first rendered page-break in paragraph")

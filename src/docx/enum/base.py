@@ -80,7 +80,7 @@ class BaseXmlEnum(int, enum.Enum):
 class DocsPageFormatter:
     """Generate an .rst doc page for an enumeration.
 
-    Formats a RestructuredText documention page (string) for the enumeration class parts
+    Formats a RestructuredText documentation page (string) for the enumeration class parts
     passed to the constructor. An immutable one-shot service object.
     """
 

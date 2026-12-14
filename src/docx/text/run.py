@@ -176,7 +176,7 @@ class Run(StoryChild):
     def mark_comment_range(self, last_run: Run, comment_id: int) -> None:
         """Mark the range of runs from this run to `last_run` (inclusive) as belonging to a comment.
 
-        `comment_id` identfies the comment that references this range.
+        `comment_id` identifies the comment that references this range.
         """
         # -- insert `w:commentRangeStart` with `comment_id` before this (first) run --
         self._r.insert_comment_range_start_above(comment_id)
