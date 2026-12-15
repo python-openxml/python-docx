@@ -73,6 +73,39 @@ added a header definition and changed the state of ``.is_linked_to_previous``::
     False
 
 
+Editing text in a template header
+---------------------------------
+
+When you control the template, put a placeholder such as ``{{title}}`` in its own
+text-only run. Assigning to :attr:`~docx.text.run.Run.text` preserves that run's
+formatting. In contrast, assigning to :attr:`~docx.text.paragraph.Paragraph.text`
+replaces the paragraph's contents with a single run, which removes formatting
+that was applied to individual runs and can remove non-text content.
+
+The example below updates the explicitly defined default headers. It skips linked
+headers: a linked section already displays the preceding definition, and
+accessing the paragraphs of an undefined header can create a new definition.
+
+.. code-block:: python
+
+    from docx import Document
+
+    document = Document("template.docx")
+    for section in document.sections:
+        header = section.header
+        if header.is_linked_to_previous:
+            continue
+        for paragraph in header.paragraphs:
+            for run in paragraph.runs:
+                if run.text == "{{title}}":
+                    run.text = "Lab notes"
+    document.save("filled.docx")
+
+Word can split a visible placeholder across multiple runs. This example does
+not replace a split placeholder, cover text in a header table, or edit separate
+first-page and even-page headers. To update those variants, work with
+``section.first_page_header`` and ``section.even_page_header``, respectively.
+
 Adding "zoned" header content
 -----------------------------
 
