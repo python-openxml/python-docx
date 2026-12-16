@@ -43,6 +43,10 @@ class StreamReader:
         fmt = "<L" if self._byte_order is LITTLE_ENDIAN else ">L"
         return self._read_int(fmt, base, offset)
 
+    def read_signed_long(self, base, offset=0):
+        """Read a signed four-byte integer at the same position as ``read_long()``."""
+        return self._read_int(self._byte_order + "l", base, offset)
+
     def read_short(self, base, offset=0):
         """Return the int value of the two bytes at the file position determined by
         `base` and `offset`, similarly to ``read_long()`` above."""

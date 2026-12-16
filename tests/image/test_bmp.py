@@ -24,6 +24,17 @@ class DescribeBmp:
         Bmp__init__.assert_called_once_with(ANY, cx, cy, horz_dpi, vert_dpi)
         assert isinstance(bmp, Bmp)
 
+    def it_uses_the_absolute_height_of_a_top_down_bitmap(self):
+        header = bytearray(54)
+        header[:2] = b"BM"
+        header[14:18] = (40).to_bytes(4, "little")
+        header[18:22] = (26).to_bytes(4, "little")
+        header[22:26] = (-43).to_bytes(4, "little", signed=True)
+
+        bmp = Bmp.from_stream(io.BytesIO(header))
+
+        assert bmp.px_height == 43
+
     def it_knows_its_content_type(self):
         bmp = Bmp(None, None, None, None)
         assert bmp.content_type == MIME_TYPE.BMP
