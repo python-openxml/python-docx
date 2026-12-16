@@ -13,7 +13,8 @@ class Bmp(BaseImageHeader):
         stream_rdr = StreamReader(stream, LITTLE_ENDIAN)
 
         px_width = stream_rdr.read_long(0x12)
-        px_height = stream_rdr.read_long(0x16)
+        # A negative biHeight indicates top-down row order.
+        px_height = abs(stream_rdr.read_signed_long(0x16))
 
         horz_px_per_meter = stream_rdr.read_long(0x26)
         vert_px_per_meter = stream_rdr.read_long(0x2A)
