@@ -1,7 +1,10 @@
 """Unit test suite for the docx.parts.story module."""
 
+from io import BytesIO
+
 import pytest
 
+from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.image.image import Image
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -12,7 +15,7 @@ from docx.parts.story import StoryPart
 from docx.styles.style import BaseStyle
 
 from ..unitutil.cxml import element
-from ..unitutil.file import snippet_text
+from ..unitutil.file import snippet_text, test_file
 from ..unitutil.mock import instance_mock, method_mock, property_mock
 
 
@@ -76,6 +79,32 @@ class DescribeStoryPart:
         next_id = story_part.next_id
 
         assert next_id == expected_value
+
+    def it_assigns_picture_ids_across_existing_stories(self):
+        document = Document()
+        header = document.sections[0].header
+        picture = header.paragraphs[0].add_run().add_picture(test_file("monty-truth.png"))
+        picture._inline.docPr.id = 42
+        stream = BytesIO()
+        document.save(stream)
+
+        document = Document(stream)
+        first = document.add_picture(test_file("300-dpi.png"))
+        second = document.add_picture(test_file("python-icon.png"))
+        footer = document.sections[0].footer
+        third = footer.paragraphs[0].add_run().add_picture(test_file("python-icon.png"))
+
+        assert first._inline.docPr.id == 43
+        assert second._inline.docPr.id == 44
+        assert third._inline.docPr.id == 45
+        assert document.part.next_id == 46
+
+    def it_does_not_create_story_parts_when_finding_the_next_id(self):
+        document = Document()
+        parts = document.part.package.parts
+
+        assert document.part.next_id == 1
+        assert document.part.package.parts == parts
 
     def it_knows_the_main_document_part_to_help(self, package_, document_part_):
         package_.main_document_part = document_part_
