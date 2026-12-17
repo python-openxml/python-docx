@@ -75,17 +75,23 @@ class StoryPart(XmlPart):
 
     @property
     def next_id(self) -> int:
-        """Next available positive integer id value in this story XML document.
+        """Next positive id for a drawing, shared across the document's stories.
 
-        The value is determined by incrementing the maximum existing id value. Gaps in
-        the existing id sequence are not filled. The id attribute value is unique in the
-        document, without regard to the element type it appears on.
+        Reserve all numeric ids in this part as before, but only drawing ids in other
+        stories. Use existing relationships so unused headers and footers stay absent.
         """
-        id_str_lst = self._element.xpath("//@id")
-        used_ids = [int(id_str) for id_str in id_str_lst if id_str.isdigit()]
-        if not used_ids:
-            return 1
-        return max(used_ids) + 1
+        id_strs = self._element.xpath("//@id")
+        if self.package is not None:
+            document = self._document_part
+            stories: set[StoryPart] = {document}
+            for rel in document.rels.values():
+                if not rel.is_external and isinstance(rel.target_part, StoryPart):
+                    stories.add(rel.target_part)
+            for story in stories:
+                if story is not self:
+                    id_strs.extend(story.element.xpath(".//wp:docPr/@id"))
+
+        return max((int(value) for value in id_strs if value.isdigit()), default=0) + 1
 
     @lazyproperty
     def _document_part(self) -> DocumentPart:
