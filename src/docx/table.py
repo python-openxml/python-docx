@@ -71,7 +71,7 @@ class Table(StoryChild):
     @property
     def autofit(self) -> bool:
         """|True| if column widths can be automatically adjusted to improve the fit of
-        cell contents.
+        cell contents. New tables default to |True|.
 
         |False| if table layout is fixed. Column widths are adjusted in either case if
         total column width exceeds page width. Read/write boolean.
