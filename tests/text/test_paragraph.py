@@ -142,10 +142,21 @@ class DescribeParagraph:
                 'w:p/(w:r/w:t"click ",w:hyperlink{r:id=rId6}/w:r/w:t"here",w:r/w:t" for more")',
                 "click here for more",
             ),
+            ("w:p/w:sdt/w:sdtPr", ""),
+            (
+                'w:p/(w:r/w:t"Invoice ",w:sdt/(w:sdtPr/w:tag{w:val=number},'
+                'w:sdtContent/w:r/w:t"INV-0042"),w:r/w:t" is due.")',
+                "Invoice INV-0042 is due.",
+            ),
+            (
+                'w:p/w:sdt/w:sdtContent/(w:r/w:t"see ",'
+                'w:sdt/w:sdtContent/w:hyperlink{r:id=rId6}/w:r/w:t"here")',
+                "see here",
+            ),
         ],
     )
     def it_knows_the_text_it_contains(self, p_cxml: str, expected_value: str):
-        """Including the text of embedded hyperlinks."""
+        """Including the text of embedded hyperlinks and inline content controls."""
         paragraph = Paragraph(element(p_cxml), None)
         assert paragraph.text == expected_value
 
