@@ -71,9 +71,33 @@ class _DirPkgReader(PhysPkgReader):
 class _ZipPkgReader(PhysPkgReader):
     """Implements |PhysPkgReader| interface for a zip file OPC package."""
 
+    # --- decompression-bomb guards (CWE-409 / CWE-400): reject packages that
+    # --- expand far beyond their on-disk size before any member is read.
+    _MAX_UNCOMPRESSED_BYTES = 1 << 30  # 1 GiB total across all members
+    _MAX_COMPRESSION_RATIO = 100  # per-member uncompressed:compressed ceiling
+
     def __init__(self, pkg_file):
         super(_ZipPkgReader, self).__init__()
         self._zipf = ZipFile(pkg_file, "r")
+        total = 0
+        for info in self._zipf.infolist():
+            if (
+                info.compress_size > 0
+                and info.file_size / info.compress_size > self._MAX_COMPRESSION_RATIO
+            ):
+                self._zipf.close()
+                raise PackageNotFoundError(
+                    "package member '%s' has an abnormal compression ratio "
+                    "(%d:1); refusing to decompress"
+                    % (info.filename, info.file_size // info.compress_size)
+                )
+            total += info.file_size
+            if total > self._MAX_UNCOMPRESSED_BYTES:
+                self._zipf.close()
+                raise PackageNotFoundError(
+                    "package expands to more than %d bytes when decompressed; "
+                    "refusing to load" % self._MAX_UNCOMPRESSED_BYTES
+                )
 
     def blob_for(self, pack_uri):
         """Return blob corresponding to `pack_uri`.
