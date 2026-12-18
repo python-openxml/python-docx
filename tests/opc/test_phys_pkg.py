@@ -160,6 +160,15 @@ class DescribeZipPkgWriter:
         retrieved_blob_sha1 = hashlib.sha1(retrieved_blob).hexdigest()
         assert retrieved_blob_sha1 == written_blob_sha1
 
+    def it_writes_each_member_with_a_fixed_timestamp(self, pkg_file):
+        pkg_writer = PhysPkgWriter(pkg_file)
+        pkg_writer.write(PackURI("/part/name.xml"), b"<BlobbityFooBlob/>")
+        pkg_writer.close()
+
+        member = ZipFile(pkg_file, "r").getinfo("part/name.xml")
+        assert member.date_time == (1980, 1, 1, 0, 0, 0)
+        assert member.compress_type == ZIP_DEFLATED
+
     # fixtures ---------------------------------------------
 
     @pytest.fixture
