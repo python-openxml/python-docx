@@ -293,6 +293,52 @@ control::
   </w:pPr>
 
 
+Paragraph direction
+-------------------
+
+A paragraph in a right-to-left language such as Arabic or Hebrew is laid out
+right to left: its first-line indent, alignment and tab stops are measured from
+the right margin. It is a tri-state boolean property where |None| indicates
+"inherit".
+
+Protocol
+~~~~~~~~
+
+.. highlight:: python
+
+Getting and setting paragraph direction::
+
+    >>> paragraph_format.bidi
+    None
+    >>> paragraph_format.bidi = True
+    >>> paragraph_format.bidi
+    True
+    >>> paragraph_format.bidi = None
+    >>> paragraph_format.bidi
+    None
+
+XML Semantics
+~~~~~~~~~~~~~
+
+* ``<w:bidi>`` has "On/Off" semantics (ISO/IEC 29500-1 §17.3.1.6).
+
+* If not present, its value is inherited.
+
+* It sets the paragraph-level layout only; the direction of the characters in
+  a run is set by ``<w:rtl>`` in the run properties (:attr:`.Font.rtl`).
+
+Specimen XML
+~~~~~~~~~~~~
+
+.. highlight:: xml
+
+right-to-left paragraph::
+
+  <w:pPr>
+    <w:bidi/>
+  </w:pPr>
+
+
 Enumerations
 ------------
 
