@@ -1,7 +1,7 @@
 """Provides a general interface to a `physical` OPC package, such as a zip file."""
 
 import os
-from zipfile import ZIP_DEFLATED, ZipFile, is_zipfile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo, is_zipfile
 
 from docx.opc.exceptions import PackageNotFoundError
 from docx.opc.packuri import CONTENT_TYPES_URI
@@ -115,5 +115,12 @@ class _ZipPkgWriter(PhysPkgWriter):
 
     def write(self, pack_uri, blob):
         """Write `blob` to this zip package with the membername corresponding to
-        `pack_uri`."""
-        self._zipf.writestr(pack_uri.membername, blob)
+        `pack_uri`.
+
+        Like Word, every member gets the timestamp 1980-01-01 00:00:00, so saving the same
+        document twice produces the same bytes.
+        """
+        zinfo = ZipInfo(pack_uri.membername, date_time=(1980, 1, 1, 0, 0, 0))
+        zinfo.compress_type = self._zipf.compression
+        zinfo.external_attr = 0o600 << 16  # -- same permissions `writestr()` gives a name --
+        self._zipf.writestr(zinfo, blob)
