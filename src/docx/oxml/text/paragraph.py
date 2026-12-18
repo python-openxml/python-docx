@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, List, cast
+from typing import TYPE_CHECKING, Callable, Iterator, List, cast
 
+from lxml import etree
+
+from docx.oxml.ns import qn
 from docx.oxml.parser import OxmlElement
 from docx.oxml.xmlchemy import BaseOxmlElement, ZeroOrMore, ZeroOrOne
 
@@ -97,9 +100,19 @@ class CT_P(BaseOxmlElement):
         """The textual content of this paragraph.
 
         Inner-content child elements like `w:r` and `w:hyperlink` are translated to
-        their text equivalent.
+        their text equivalent. Those inside an inline content control (`w:sdt`), at any
+        nesting depth, are included in document order.
         """
-        return "".join(e.text for e in self.xpath("w:r | w:hyperlink"))
+
+        def iter_text(parent: etree._Element) -> Iterator[str]:
+            for child in parent:
+                if child.tag in (qn("w:r"), qn("w:hyperlink")):
+                    yield cast("CT_R | CT_Hyperlink", child).text
+                elif child.tag == qn("w:sdt"):
+                    for sdtContent in child.iterchildren(qn("w:sdtContent")):
+                        yield from iter_text(sdtContent)
+
+        return "".join(iter_text(self))
 
     def _insert_pPr(self, pPr: CT_PPr) -> CT_PPr:
         self.insert(0, pPr)
