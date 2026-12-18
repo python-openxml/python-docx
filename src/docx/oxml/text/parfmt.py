@@ -23,7 +23,7 @@ from docx.shared import Length
 
 if TYPE_CHECKING:
     from docx.oxml.section import CT_SectPr
-    from docx.oxml.shared import CT_String
+    from docx.oxml.shared import CT_OnOff, CT_String
 
 
 class CT_Ind(BaseOxmlElement):
@@ -54,10 +54,12 @@ class CT_Jc(BaseOxmlElement):
 class CT_PPr(BaseOxmlElement):
     """``<w:pPr>`` element, containing the properties for a paragraph."""
 
+    get_or_add_bidi: Callable[[], CT_OnOff]
     get_or_add_ind: Callable[[], CT_Ind]
     get_or_add_pStyle: Callable[[], CT_String]
     get_or_add_sectPr: Callable[[], CT_SectPr]
     _insert_sectPr: Callable[[CT_SectPr], None]
+    _remove_bidi: Callable[[], None]
     _remove_pStyle: Callable[[], None]
     _remove_sectPr: Callable[[], None]
 
@@ -108,6 +110,9 @@ class CT_PPr(BaseOxmlElement):
     widowControl = ZeroOrOne("w:widowControl", successors=_tag_seq[6:])
     numPr = ZeroOrOne("w:numPr", successors=_tag_seq[7:])
     tabs = ZeroOrOne("w:tabs", successors=_tag_seq[11:])
+    bidi: CT_OnOff | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "w:bidi", successors=_tag_seq[19:]
+    )
     spacing = ZeroOrOne("w:spacing", successors=_tag_seq[22:])
     ind: CT_Ind | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:ind", successors=_tag_seq[23:]
@@ -118,6 +123,21 @@ class CT_PPr(BaseOxmlElement):
     )
     sectPr = ZeroOrOne("w:sectPr", successors=_tag_seq[35:])
     del _tag_seq
+
+    @property
+    def bidi_val(self) -> bool | None:
+        """The value of `bidi/@val` or |None| if not present."""
+        bidi = self.bidi
+        if bidi is None:
+            return None
+        return bidi.val
+
+    @bidi_val.setter
+    def bidi_val(self, value: bool | None):
+        if value is None:
+            self._remove_bidi()
+        else:
+            self.get_or_add_bidi().val = value
 
     @property
     def first_line_indent(self) -> Length | None:

@@ -139,6 +139,9 @@ Feature: Get or set paragraph formatting properties
 
     Examples: ParagraphFormat On/Off property values
       | prop-name         | state      | value |
+      | bidi              | to inherit | None  |
+      | bidi              | On         | True  |
+      | bidi              | Off        | False |
       | keep_together     | to inherit | None  |
       | keep_together     | On         | True  |
       | keep_together     | Off        | False |
@@ -160,6 +163,9 @@ Feature: Get or set paragraph formatting properties
 
     Examples: ParagraphFormat On/Off property values
       | prop-name         | state      | new-value | value |
+      | bidi              | to inherit |   True    | True  |
+      | bidi              | On         |   False   | False |
+      | bidi              | Off        |   None    | None  |
       | keep_together     | to inherit |   True    | True  |
       | keep_together     | On         |   False   | False |
       | keep_together     | Off        |   None    | None  |

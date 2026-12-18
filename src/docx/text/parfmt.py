@@ -28,6 +28,24 @@ class ParagraphFormat(ElementProxy):
         pPr.jc_val = value
 
     @property
+    def bidi(self):
+        """|True| if the paragraph is laid out right-to-left, as for Arabic or Hebrew text.
+
+        This sets the paragraph's base direction and the side its indentation, alignment
+        and tab stops are measured from. It does not reorder the characters of a run; see
+        :attr:`.Font.rtl` for that. |None| indicates its effective value is inherited from
+        the style hierarchy.
+        """
+        pPr = self._element.pPr
+        if pPr is None:
+            return None
+        return pPr.bidi_val
+
+    @bidi.setter
+    def bidi(self, value):
+        self._element.get_or_add_pPr().bidi_val = value
+
+    @property
     def first_line_indent(self):
         """|Length| value specifying the relative difference in indentation for the
         first line of the paragraph.

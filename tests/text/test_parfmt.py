@@ -303,6 +303,9 @@ class DescribeParagraphFormat:
 
     @pytest.fixture(
         params=[
+            ("w:p", "bidi", None),
+            ("w:p/w:pPr/w:bidi", "bidi", True),
+            ("w:p/w:pPr/w:bidi{w:val=0}", "bidi", False),
             ("w:p", "keep_together", None),
             ("w:p/w:pPr/w:keepLines{w:val=on}", "keep_together", True),
             ("w:p/w:pPr/w:keepLines{w:val=0}", "keep_together", False),
@@ -324,6 +327,15 @@ class DescribeParagraphFormat:
 
     @pytest.fixture(
         params=[
+            ("w:p", "bidi", True, "w:p/w:pPr/w:bidi"),
+            (
+                "w:p/w:pPr/(w:pStyle,w:spacing,w:jc)",
+                "bidi",
+                True,
+                "w:p/w:pPr/(w:pStyle,w:bidi,w:spacing,w:jc)",
+            ),
+            ("w:p/w:pPr/w:bidi", "bidi", False, "w:p/w:pPr/w:bidi{w:val=0}"),
+            ("w:p/w:pPr/w:bidi{w:val=0}", "bidi", None, "w:p/w:pPr"),
             ("w:p", "keep_together", True, "w:p/w:pPr/w:keepLines"),
             ("w:p", "keep_with_next", True, "w:p/w:pPr/w:keepNext"),
             ("w:p", "page_break_before", True, "w:p/w:pPr/w:pageBreakBefore"),
