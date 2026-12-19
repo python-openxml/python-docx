@@ -85,15 +85,20 @@ class Table(StoryChild):
     def cell(self, row_idx: int, col_idx: int) -> _Cell:
         """|_Cell| at `row_idx`, `col_idx` intersection.
 
-        (0, 0) is the top, left-most cell.
+        (0, 0) is the top, left-most cell. Negative column indices count from
+        the right edge of the row. An out-of-range column raises |IndexError|.
         """
-        cell_idx = col_idx + (row_idx * self._column_count)
+        column_count = self._column_count
+        col_idx = range(column_count)[col_idx]
+        cell_idx = col_idx + (row_idx * column_count)
         return self._cells[cell_idx]
 
     def column_cells(self, column_idx: int) -> list[_Cell]:
         """Sequence of cells in the column at `column_idx` in this table."""
+        column_count = self._column_count
+        column_idx = range(column_count)[column_idx]
         cells = self._cells
-        idxs = range(column_idx, len(cells), self._column_count)
+        idxs = range(column_idx, len(cells), column_count)
         return [cells[idx] for idx in idxs]
 
     @lazyproperty
