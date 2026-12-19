@@ -64,6 +64,21 @@ class DescribeTable:
                 tc = tr.tc_lst[col_idx]
                 assert tc is cell._tc
 
+    def it_resolves_negative_column_indices_within_each_row(self, table: Table):
+        assert table.cell(0, -1)._tc is table.cell(0, 1)._tc
+        assert table.cell(-1, -2)._tc is table.cell(1, 0)._tc
+        assert [cell._tc for cell in table.column_cells(-1)] == [
+            table.cell(0, 1)._tc,
+            table.cell(1, 1)._tc,
+        ]
+
+    @pytest.mark.parametrize("column_idx", [2, -3])
+    def it_rejects_columns_outside_the_row(self, table: Table, column_idx: int):
+        with pytest.raises(IndexError):
+            table.cell(0, column_idx)
+        with pytest.raises(IndexError):
+            table.column_cells(column_idx)
+
     def it_provides_access_to_the_table_rows(self, table: Table):
         rows = table.rows
         assert isinstance(rows, _Rows)
