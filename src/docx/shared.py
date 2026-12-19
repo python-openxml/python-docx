@@ -39,6 +39,10 @@ class Length(int):
     def __new__(cls, emu: int):
         return int.__new__(cls, emu)
 
+    def __reduce__(self):
+        """Reconstruct from stored EMUs without applying the unit conversion twice."""
+        return Length.__new__, (type(self), int(self)), self.__dict__
+
     @property
     def cm(self):
         """The equivalent length expressed in centimeters (float)."""

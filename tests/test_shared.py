@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import copy
+import pickle
+
 import pytest
 
 from docx.opc.part import XmlPart
@@ -52,6 +55,14 @@ class DescribeElementProxy:
 
 class DescribeLength:
     """Unit-test suite for `docx.shared.Length` objects."""
+
+    @pytest.mark.parametrize(
+        "length", [Length(42), Emu(42), Inches(1.5), Cm(2.53), Mm(13.8), Pt(12), Twips(-20)]
+    )
+    def it_preserves_units_and_value_when_copied(self, length: Length):
+        for other in (copy.copy(length), copy.deepcopy(length), pickle.loads(pickle.dumps(length))):
+            assert type(other) is type(length)
+            assert other == length
 
     @pytest.mark.parametrize(
         ("UnitCls", "units_val", "emu"),
