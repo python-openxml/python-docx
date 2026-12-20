@@ -21,6 +21,7 @@ from docx.oxml.shape import (
     CT_PictureNonVisual,
     CT_Point2D,
     CT_PositiveSize2D,
+    CT_RelativeRect,
     CT_ShapeProperties,
     CT_Transform2D,
 )
@@ -49,6 +50,7 @@ register_element_cls("a:ext", CT_PositiveSize2D)
 register_element_cls("a:graphic", CT_GraphicalObject)
 register_element_cls("a:graphicData", CT_GraphicalObjectData)
 register_element_cls("a:off", CT_Point2D)
+register_element_cls("a:srcRect", CT_RelativeRect)
 register_element_cls("a:xfrm", CT_Transform2D)
 register_element_cls("pic:blipFill", CT_BlipFillProperties)
 register_element_cls("pic:cNvPr", CT_NonVisualDrawingProps)

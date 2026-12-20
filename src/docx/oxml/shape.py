@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Callable, cast
 
 from docx.oxml.ns import nsdecls
 from docx.oxml.parser import parse_xml
 from docx.oxml.simpletypes import (
     ST_Coordinate,
     ST_DrawingElementId,
+    ST_Percentage,
     ST_PositiveCoordinate,
     ST_RelationshipId,
     XsdString,
@@ -45,9 +46,29 @@ class CT_Blip(BaseOxmlElement):
 class CT_BlipFillProperties(BaseOxmlElement):
     """``<pic:blipFill>`` element, specifies picture properties."""
 
+    get_or_add_srcRect: Callable[[], CT_RelativeRect]
+
     blip: CT_Blip = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "a:blip", successors=("a:srcRect", "a:tile", "a:stretch")
     )
+    srcRect: CT_RelativeRect | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "a:srcRect", successors=("a:tile", "a:stretch")
+    )
+
+    def get_crop(self, edge: str) -> float:
+        """Fraction cropped from edge `l`, `t`, `r`, or `b`."""
+        srcRect = self.srcRect
+        if srcRect is None:
+            return 0.0
+        return ST_Percentage.from_xml(srcRect.get(edge, "0"))
+
+    def set_crop(self, edge: str, value: float) -> None:
+        """Change one edge without altering the others."""
+        offset = ST_Percentage.to_xml(value)
+        if offset != "0":
+            self.get_or_add_srcRect().set(edge, offset)
+        elif self.srcRect is not None:
+            self.srcRect.attrib.pop(edge, None)
 
 
 class CT_GraphicalObject(BaseOxmlElement):
@@ -215,8 +236,7 @@ class CT_PresetGeometry2D(BaseOxmlElement):
 
 
 class CT_RelativeRect(BaseOxmlElement):
-    """``<a:fillRect>`` element, specifying picture should fill containing rectangle
-    shape."""
+    """Relative offsets from each edge of a rectangle, e.g. `<a:srcRect>`."""
 
 
 class CT_ShapeProperties(BaseOxmlElement):

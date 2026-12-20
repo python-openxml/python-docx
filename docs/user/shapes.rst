@@ -25,3 +25,25 @@ issue tracker. The ``Document.add_picture()`` method adds a specified picture
 to the end of the document in a paragraph of its own. However, by digging
 a little deeper into the API you can place text on either side of the picture
 in its paragraph, or both.
+
+
+Cropping a picture
+------------------
+
+Use the inline shape returned by ``Document.add_picture()`` or
+``Run.add_picture()`` to crop a picture. Each edge is measured as a fraction
+of the original width or height. For example, to trim 10% from each side
+and 5% from the top and bottom::
+
+    picture = document.add_picture("plot.png")
+    picture.crop_left = picture.crop_right = 0.10
+    picture.crop_top = picture.crop_bottom = 0.05
+
+You can also change an existing picture. To restore the left edge of the
+first inline shape, assuming it is a picture::
+
+    document.inline_shapes[0].crop_left = 0
+
+Cropping leaves the original image and the inline shape's dimensions intact.
+Word stretches the visible area to fit the shape. Adjust ``width`` or
+``height`` if you need to preserve the visible area's aspect ratio.
