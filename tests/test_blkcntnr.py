@@ -45,6 +45,21 @@ class DescribeBlockItemContainer:
         assert paragraph.style == style
         assert paragraph is paragraph_
 
+    @pytest.mark.parametrize(
+        ("style", "error"), [("No such style", KeyError), ("Emphasis", ValueError)]
+    )
+    def it_leaves_content_unchanged_when_paragraph_style_is_invalid(
+        self, style: str, error: type[Exception]
+    ):
+        document = docx.Document()
+        document.add_paragraph("Keep me")
+        before = document.element.body.xml
+
+        with pytest.raises(error):
+            document.add_paragraph("Discard me", style)
+
+        assert document.element.body.xml == before
+
     def it_can_add_a_table(self, blkcntnr: BlockItemContainer):
         rows, cols, width = 2, 2, Inches(2)
 
