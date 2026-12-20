@@ -4,7 +4,12 @@
 Table objects
 ================
 
-Table objects are constructed using the ``add_table()`` method on |Document|.
+Use ``add_table()`` on a |Document| to create a table or on a |_Cell| to
+nest a table inside another table. Both methods accept a table style name
+or a table style object::
+
+    cell = document.add_table(rows=1, cols=1).cell(0, 0)
+    nested_table = cell.add_table(rows=2, cols=3, style="Table Grid")
 
 
 .. currentmodule:: docx.table
