@@ -8,6 +8,7 @@ from typing import cast
 
 import pytest
 
+import docx
 from docx.document import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import (
@@ -506,6 +507,43 @@ class Describe_Cell:
 
         assert isinstance(table, Table)
         assert cell._element.xml == snippet_seq("new-tbl")[1]
+
+    def it_can_add_a_table_with_a_style_name(self):
+        cell = docx.Document().add_table(1, 1).cell(0, 0)
+
+        table = cell.add_table(rows=0, cols=2, style="Table Grid")
+
+        assert table._tbl.tblStyle_val == "TableGrid"
+        assert isinstance(list(cell.iter_inner_content())[-1], Paragraph)
+
+    def it_can_add_a_table_with_a_style_object(self):
+        outer_table = docx.Document().add_table(1, 1, style="Table Grid")
+
+        table = outer_table.cell(0, 0).add_table(1, 1, outer_table.style)
+
+        assert table.style == outer_table.style
+
+    def it_uses_the_default_table_style_when_style_is_none(self):
+        document = docx.Document()
+        cell = document.add_table(1, 1, style="Table Grid").cell(0, 0)
+
+        table = cell.add_table(1, 1, style=None)
+
+        assert table._tbl.tblStyle_val is None
+        assert table.style == document.styles.default(WD_STYLE_TYPE.TABLE)
+
+    @pytest.mark.parametrize(
+        ("style", "error"), [("Missing Style", KeyError), ("Heading 1", ValueError)]
+    )
+    def it_leaves_the_cell_unchanged_for_an_invalid_table_style(self, style: str, error: type):
+        cell = docx.Document().add_table(1, 1).cell(0, 0)
+        cell.text = "Existing content"
+        before = cell._tc.xml
+
+        with pytest.raises(error):
+            cell.add_table(1, 1, style=style)
+
+        assert cell._tc.xml == before
 
     def it_can_merge_itself_with_other_cells(
         self, tc_: Mock, tc_2_: Mock, parent_: Mock, merged_tc_: Mock

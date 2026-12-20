@@ -24,7 +24,10 @@ if TYPE_CHECKING:
     from docx.oxml.section import CT_HdrFtr
     from docx.oxml.table import CT_Tc
     from docx.shared import Length
-    from docx.styles.style import ParagraphStyle
+    from docx.styles.style import (
+        ParagraphStyle,
+        _TableStyle,  # pyright: ignore[reportPrivateUsage]
+    )
     from docx.table import Table
 
 BlockItemElement: TypeAlias = "CT_Body | CT_Comment | CT_HdrFtr | CT_Tc"
@@ -58,18 +61,22 @@ class BlockItemContainer(StoryChild):
             paragraph.style = style
         return paragraph
 
-    def add_table(self, rows: int, cols: int, width: Length) -> Table:
+    def add_table(
+        self, rows: int, cols: int, width: Length, *, style: str | _TableStyle | None = None
+    ) -> Table:
         """Return table of `width` having `rows` rows and `cols` columns.
 
-        The table is appended appended at the end of the content in this container.
-
-        `width` is evenly distributed between the table columns.
+        The table is appended at the end of this container with `width` evenly
+        distributed between the columns. `style` may be a table style object or name.
         """
         from docx.table import Table
 
         tbl = CT_Tbl.new_tbl(rows, cols, width)
+        table = Table(tbl, self)
+        if style is not None:
+            table.style = style
         self._element._insert_tbl(tbl)  # pyright: ignore[reportPrivateUsage]
-        return Table(tbl, self)
+        return table
 
     def iter_inner_content(self) -> Iterator[Paragraph | Table]:
         """Generate each `Paragraph` or `Table` in this container in document order."""

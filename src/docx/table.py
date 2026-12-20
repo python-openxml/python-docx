@@ -211,17 +211,19 @@ class _Cell(BlockItemContainer):
         return super(_Cell, self).add_paragraph(text, style)
 
     def add_table(  # pyright: ignore[reportIncompatibleMethodOverride]
-        self, rows: int, cols: int
+        self, rows: int, cols: int, style: str | _TableStyle | None = None
     ) -> Table:
         """Return a table newly added to this cell after any existing cell content.
 
-        The new table will have `rows` rows and `cols` columns.
+        The new table will have `rows` rows and `cols` columns. `style` may be a table
+        style object or a table style name. If `style` is |None|, the table inherits
+        the default table style of the document.
 
         An empty paragraph is added after the table because Word requires a paragraph
         element as the last element in every cell.
         """
         width = self.width if self.width is not None else Inches(1)
-        table = super(_Cell, self).add_table(rows, cols, width)
+        table = super(_Cell, self).add_table(rows, cols, width, style=style)
         self.add_paragraph()
         return table
 
