@@ -135,6 +135,7 @@ class DescribeParagraph:
             ('w:p/w:r/w:t"foo"', "foo"),
             ('w:p/w:r/(w:t"foo", w:t"bar")', "foobar"),
             ('w:p/w:r/(w:t"fo ", w:t"bar")', "fo bar"),
+            ('w:p/w:r/(w:t"foo",w:sym{w:font=STEDT,w:char=F0DC},w:t"bar")', "foo\uf0dcbar"),
             ('w:p/w:r/(w:t"foo", w:tab, w:t"bar")', "foo\tbar"),
             ('w:p/w:r/(w:t"foo", w:br,  w:t"bar")', "foo\nbar"),
             ('w:p/w:r/(w:t"foo", w:cr,  w:t"bar")', "foo\nbar"),

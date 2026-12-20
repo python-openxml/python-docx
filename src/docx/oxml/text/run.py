@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Callable, Iterator, List, cast
 
 from docx.oxml.drawing import CT_Drawing
@@ -74,6 +75,7 @@ class CT_R(BaseOxmlElement):
                 " | w:lastRenderedPageBreak"
                 " | w:noBreakHyphen"
                 " | w:ptab"
+                " | w:sym"
                 " | w:t"
                 " | w:tab"
             ):
@@ -134,7 +136,8 @@ class CT_R(BaseOxmlElement):
         equivalent.
         """
         return "".join(
-            str(e) for e in self.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab")
+            str(e)
+            for e in self.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:sym | w:t | w:tab")
         )
 
     @text.setter
@@ -235,6 +238,21 @@ class CT_PTab(BaseOxmlElement):
         for all run inner-context text elements.
         """
         return "\t"
+
+
+class CT_Sym(BaseOxmlElement):
+    """`<w:sym>` element, representing a character in a symbol font."""
+
+    def __str__(self) -> str:
+        """Character encoded by `w:char`, or the empty string for an invalid value."""
+        value = self.get(qn("w:char"), "")
+        if not re.fullmatch("[0-9A-Fa-f]{4}", value):
+            return ""
+        code = int(value, 16)
+        # -- Exclude surrogates and other characters that cannot appear in XML text. --
+        if code in (9, 10, 13) or 0x20 <= code <= 0xD7FF or 0xE000 <= code <= 0xFFFD:
+            return chr(code)
+        return ""
 
 
 # -- CT_Tab functionality is provided by CT_TabStop which also uses `w:tab` tag. That
