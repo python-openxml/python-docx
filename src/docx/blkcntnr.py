@@ -55,7 +55,11 @@ class BlockItemContainer(StoryChild):
         if text:
             paragraph.add_run(text)
         if style is not None:
-            paragraph.style = style
+            try:
+                paragraph.style = style
+            except (KeyError, ValueError):
+                self._element.remove(paragraph._p)  # pyright: ignore[reportPrivateUsage]
+                raise
         return paragraph
 
     def add_table(self, rows: int, cols: int, width: Length) -> Table:
