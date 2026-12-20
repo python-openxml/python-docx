@@ -10,6 +10,7 @@ schema.
 from __future__ import annotations
 
 import datetime as dt
+import math
 from typing import TYPE_CHECKING, Any, Tuple
 
 from docx.exceptions import InvalidXmlError
@@ -342,6 +343,27 @@ class ST_OnOff(XsdBoolean):
                 "ff', got '%s'" % str_value
             )
         return str_value in ("1", "true", "on")
+
+
+class ST_Percentage(BaseSimpleType):
+    """DrawingML percentage, exposed as a fraction where 1.0 represents 100%."""
+
+    @classmethod
+    def convert_from_xml(cls, str_value: str) -> float:
+        if str_value.endswith("%"):
+            return float(str_value[:-1]) / 100
+        return int(str_value) / 100000
+
+    @classmethod
+    def convert_to_xml(cls, value: float) -> str:
+        return XsdInt.to_xml(round(value * 100000))
+
+    @classmethod
+    def validate(cls, value: Any) -> None:
+        if not isinstance(value, (float, int)):
+            raise TypeError("percentage must be a number")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("percentage must be finite")
 
 
 class ST_PositiveCoordinate(XsdLong):

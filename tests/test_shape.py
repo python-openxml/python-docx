@@ -127,3 +127,66 @@ class DescribeInlineShape:
             "wp:inline/(wp:extent{cx=444,cy=888},a:graphic/a:graphicData/pic:pic/pic:spPr/"
             "a:xfrm/a:ext{cx=444,cy=888})"
         )
+
+    @pytest.mark.parametrize("mode", ["stretch", "tile"])
+    def it_crops_each_edge_without_changing_the_fill_mode(self, mode: str):
+        prefix = (
+            f"wp:inline/a:graphic/a:graphicData{{uri={nsmap['pic']}}}/pic:pic/"
+            "pic:blipFill/(a:blip{r:embed=rId1},"
+        )
+        original = prefix + f"a:{mode})"
+        shape = InlineShape(cast(CT_Inline, element(original)))
+
+        assert shape.crop_left == shape.crop_top == shape.crop_right == shape.crop_bottom == 0.0
+        assert shape._inline.xml == xml(original)
+
+        shape.crop_left = 0.125
+        shape.crop_top = 0.2
+        shape.crop_right = -0.05
+        shape.crop_bottom = 0.00001
+
+        assert shape._inline.xml == xml(
+            prefix + "a:srcRect{l=12500,t=20000,r=-5000,b=1}," + f"a:{mode})"
+        )
+        assert shape.crop_left == 0.125
+        assert shape.crop_top == 0.2
+        assert shape.crop_right == -0.05
+        assert shape.crop_bottom == 0.00001
+
+    def it_updates_an_existing_crop_on_a_linked_picture(self):
+        prefix = (
+            f"wp:inline/a:graphic/a:graphicData{{uri={nsmap['pic']}}}/pic:pic/"
+            "pic:blipFill/(a:blip{r:link=rId1},a:srcRect"
+        )
+        inline = cast(CT_Inline, element(prefix + "{t=25000,b=5000})"))
+        shape = InlineShape(inline)
+        inline.xpath(".//a:srcRect")[0].set("t", "25%")
+
+        assert shape.crop_top == 0.25
+        assert shape.crop_left == 0.0
+        shape.crop_top = 0
+        shape.crop_left = 0.150001
+
+        assert shape._inline.xml == xml(prefix + "{b=5000,l=15000})")
+
+    def it_rejects_cropping_a_chart(self):
+        cxml = f"wp:inline/a:graphic/a:graphicData{{uri={nsmap['c']}}}"
+        shape = InlineShape(cast(CT_Inline, element(cxml)))
+
+        with pytest.raises(ValueError, match="picture"):
+            _ = shape.crop_left
+        with pytest.raises(ValueError, match="picture"):
+            shape.crop_top = 0.2
+        assert shape._inline.xml == xml(cxml)
+
+    @pytest.mark.parametrize(
+        ("value", "message"),
+        [(float("inf"), "finite"), (float("nan"), "finite"), (25000.0, "range")],
+    )
+    def it_rejects_invalid_offsets_without_adding_a_crop(self, value: float, message: str):
+        cxml = f"wp:inline/a:graphic/a:graphicData{{uri={nsmap['pic']}}}/pic:pic/pic:blipFill"
+        shape = InlineShape(cast(CT_Inline, element(cxml)))
+
+        with pytest.raises(ValueError, match=message):
+            shape.crop_right = value
+        assert shape._inline.xml == xml(cxml)

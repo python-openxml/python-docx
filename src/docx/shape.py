@@ -13,7 +13,7 @@ from docx.shared import Parented
 
 if TYPE_CHECKING:
     from docx.oxml.document import CT_Body
-    from docx.oxml.shape import CT_Inline
+    from docx.oxml.shape import CT_BlipFillProperties, CT_Inline
     from docx.parts.story import StoryPart
     from docx.shared import Length
 
@@ -55,6 +55,58 @@ class InlineShape:
     def __init__(self, inline: CT_Inline):
         super(InlineShape, self).__init__()
         self._inline = inline
+
+    @property
+    def crop_bottom(self) -> float:
+        """Fraction cropped from the bottom of the picture, e.g. 0.1 for 10%.
+
+        A negative value extends the picture beyond that edge. Raises |ValueError|
+        for an inline shape that is not a picture.
+        """
+        return self._blip_fill.get_crop("b")
+
+    @crop_bottom.setter
+    def crop_bottom(self, value: float):
+        self._blip_fill.set_crop("b", value)
+
+    @property
+    def crop_left(self) -> float:
+        """Fraction cropped from the left of the picture, e.g. 0.1 for 10%.
+
+        A negative value extends the picture beyond that edge. Raises |ValueError|
+        for an inline shape that is not a picture.
+        """
+        return self._blip_fill.get_crop("l")
+
+    @crop_left.setter
+    def crop_left(self, value: float):
+        self._blip_fill.set_crop("l", value)
+
+    @property
+    def crop_right(self) -> float:
+        """Fraction cropped from the right of the picture, e.g. 0.1 for 10%.
+
+        A negative value extends the picture beyond that edge. Raises |ValueError|
+        for an inline shape that is not a picture.
+        """
+        return self._blip_fill.get_crop("r")
+
+    @crop_right.setter
+    def crop_right(self, value: float):
+        self._blip_fill.set_crop("r", value)
+
+    @property
+    def crop_top(self) -> float:
+        """Fraction cropped from the top of the picture, e.g. 0.1 for 10%.
+
+        A negative value extends the picture beyond that edge. Raises |ValueError|
+        for an inline shape that is not a picture.
+        """
+        return self._blip_fill.get_crop("t")
+
+    @crop_top.setter
+    def crop_top(self, value: float):
+        self._blip_fill.set_crop("t", value)
 
     @property
     def height(self) -> Length:
@@ -101,3 +153,11 @@ class InlineShape:
     def width(self, cx: Length):
         self._inline.extent.cx = cx
         self._inline.graphic.graphicData.pic.spPr.cx = cx
+
+    @property
+    def _blip_fill(self) -> CT_BlipFillProperties:
+        """Picture fill containing the source rectangle."""
+        pic = self._inline.graphic.graphicData.pic
+        if pic is None:
+            raise ValueError("only pictures can be cropped")
+        return pic.blipFill

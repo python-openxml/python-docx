@@ -28,4 +28,4 @@ have built-in units conversion properties, e.g.::
     1.0
 
 .. autoclass:: InlineShape
-   :members: height, type, width
+   :members: crop_bottom, crop_left, crop_right, crop_top, height, type, width
