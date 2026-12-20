@@ -39,3 +39,11 @@ class DescribeCT_R:
         r = cast(CT_R, element(cxml))
 
         assert r.text == "\n\n-\tfoobar\t"
+
+    @pytest.mark.parametrize(
+        "sym", ["w:sym", "w:sym{w:char=ZZZZ}", "w:sym{w:char=12345}", "w:sym{w:char=D800}"]
+    )
+    def it_ignores_symbols_without_a_valid_character(self, sym: str):
+        r = cast(CT_R, element(f'w:r/(w:t"a",{sym},w:t"b")'))
+
+        assert r.text == "ab"

@@ -347,6 +347,7 @@ class DescribeRun:
         [
             ("w:r", ""),
             ('w:r/w:t"foobar"', "foobar"),
+            ("w:r/(w:sym{w:char=0041},w:sym{w:char=f0dc})", "A\uf0dc"),
             ('w:r/(w:t"abc", w:tab, w:t"def", w:cr)', "abc\tdef\n"),
             ('w:r/(w:br{w:type=page}, w:t"abc", w:t"def", w:tab)', "abcdef\t"),
         ],
@@ -354,6 +355,12 @@ class DescribeRun:
     def it_knows_the_text_it_contains(self, r_cxml: str, expected_text: str, paragraph_: Mock):
         run = Run(cast(CT_R, element(r_cxml)), paragraph_)
         assert run.text == expected_text
+
+    def it_includes_symbols_in_contiguous_text(self, paragraph_: Mock):
+        r = cast(CT_R, element('w:r/(w:t"a",w:sym{w:char=F0DC},w:t"b")'))
+        run = Run(r, paragraph_)
+
+        assert list(run.iter_inner_content()) == ["a\uf0dcb"]
 
     @pytest.mark.parametrize(
         ("new_text", "expected_cxml"),

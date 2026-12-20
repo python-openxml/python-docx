@@ -40,6 +40,19 @@ class DescribeRenderedPageBreak:
 
         assert preceding_fragment is None
 
+    def it_preserves_symbols_on_both_sides_of_a_page_break(self, fake_parent: t.ProvidesStoryPart):
+        p_cxml = "w:p/w:r/(w:sym{w:char=F0DC},w:lastRenderedPageBreak,w:sym{w:char=F0DD})"
+        p = cast(CT_P, element(p_cxml))
+        page_break = RenderedPageBreak(p.lastRenderedPageBreaks[0], fake_parent)
+
+        before = page_break.preceding_paragraph_fragment
+        after = page_break.following_paragraph_fragment
+
+        assert before is not None
+        assert before.text == "\uf0dc"
+        assert after is not None
+        assert after.text == "\uf0dd"
+
     def it_can_split_off_the_preceding_paragraph_content_when_in_a_run(
         self, fake_parent: t.ProvidesStoryPart
     ):
