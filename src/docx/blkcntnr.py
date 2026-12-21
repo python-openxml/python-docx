@@ -79,7 +79,7 @@ class BlockItemContainer(StoryChild):
             yield (Paragraph(element, self) if isinstance(element, CT_P) else Table(element, self))
 
     @property
-    def paragraphs(self):
+    def paragraphs(self) -> list[Paragraph]:
         """A list containing the paragraphs in this container, in document order.
 
         Read-only.
