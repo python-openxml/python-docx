@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         ParagraphStyle,
         _TableStyle,  # pyright: ignore[reportPrivateUsage]
     )
+    from docx.text.paragraph import Paragraph
 
 TableParent: TypeAlias = "Table | _Columns | _Rows"
 
@@ -245,7 +246,7 @@ class _Cell(BlockItemContainer):
         return _Cell(merged_tc, self._parent)
 
     @property
-    def paragraphs(self):
+    def paragraphs(self) -> list[Paragraph]:
         """List of paragraphs in the cell.
 
         A table cell is required to contain at least one block-level element and end
@@ -525,7 +526,7 @@ class _Rows(Parented):
         """Provide indexed access, (e.g. `rows[0]` or `rows[1:3]`)"""
         return list(self)[idx]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[_Row]:
         return (_Row(tr, self) for tr in self._tbl.tr_lst)
 
     def __len__(self):
