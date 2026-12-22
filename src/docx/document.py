@@ -200,6 +200,10 @@ class Document(ElementProxy):
 
         `path_or_stream` can be either a path to a filesystem location (a string) or a
         file-like object.
+
+        When `path_or_stream` is a path, any existing file at that location is
+        overwritten without warning. Save to a different path, or back up the existing
+        file first, if you need to keep its current contents.
         """
         self._part.save(path_or_stream)
 
