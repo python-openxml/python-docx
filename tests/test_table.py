@@ -64,6 +64,27 @@ class DescribeTable:
                 tc = tr.tc_lst[col_idx]
                 assert tc is cell._tc
 
+    def it_resolves_vertical_continuations_after_a_lookup(self, table: Table):
+        top = table.cell(0, 0)._tc
+        bottom = table.cell(1, 0)._tc
+        top.vMerge = "restart"
+        bottom.vMerge = "continue"
+        assert table.cell(1, 0)._tc is top
+        assert table.cell(1, 1)._tc is table._tbl.tr_lst[1].tc_lst[1]
+
+    def it_accounts_for_a_horizontal_span_in_an_earlier_row(self, table: Table):
+        first, second = table._tbl.tr_lst[0].tc_lst
+        first.grid_span = 2
+        table._tbl.tr_lst[0].remove(second)
+        assert table.cell(0, 1)._tc is first
+        assert table.cell(1, 0)._tc is table._tbl.tr_lst[1].tc_lst[0]
+
+    def it_preserves_flat_cell_indexing(self, table: Table):
+        assert table.cell(0, -1)._tc is table._tbl.tr_lst[1].tc_lst[1]
+        assert table.cell(0, 2)._tc is table._tbl.tr_lst[1].tc_lst[0]
+        with pytest.raises(IndexError):
+            table.cell(2, 0)
+
     def it_provides_access_to_the_table_rows(self, table: Table):
         rows = table.rows
         assert isinstance(rows, _Rows)
