@@ -88,6 +88,9 @@ class Table(StoryChild):
         (0, 0) is the top, left-most cell.
         """
         cell_idx = col_idx + (row_idx * self._column_count)
+        tc = self._tbl.unmerged_tc_at(cell_idx)
+        if tc is not None:
+            return _Cell(tc, self)
         return self._cells[cell_idx]
 
     def column_cells(self, column_idx: int) -> list[_Cell]:
