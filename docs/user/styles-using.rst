@@ -235,6 +235,13 @@ normally appear only once in a sequence, such as a heading. In that case, the
 paragraph style can automatically be set back to a body style after
 completing the heading.
 
+Note that this setting is not operative in |docx| itself — python-docx only
+records the ``w:next`` value in the style definition. It is Word that applies
+the next paragraph style when you type at the end of a paragraph and press
+|Enter|. If you add paragraphs with python-docx (``add_paragraph``,
+``add_paragraph_before`` and friends), you need to set the intended style on
+those new paragraphs yourself.
+
 In the most common case (body paragraphs), subsequent paragraphs should
 receive the same style as the current paragraph. The default handles this
 case well by applying the same style if a next paragraph style is not

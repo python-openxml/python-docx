@@ -210,6 +210,11 @@ class ParagraphStyle(CharacterStyle):
 
         Returns self if no next paragraph style is defined. Assigning |None| or `self`
         removes the setting such that new paragraphs are created using this same style.
+
+        The setting is not operative in python-docx itself; it only records the
+        ``w:next`` value for Word to use when a new paragraph is typed after one of
+        this style. Paragraphs added by python-docx do not receive the next
+        paragraph style automatically.
         """
         next_style_elm = self._element.next_style
         if next_style_elm is None:
