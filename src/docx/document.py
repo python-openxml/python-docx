@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from docx.comments import Comment, Comments
     from docx.oxml.document import CT_Body, CT_Document
     from docx.parts.document import DocumentPart
-    from docx.settings import Settings
+    from docx.settings import Protection, Settings
     from docx.styles.style import ParagraphStyle, _TableStyle
     from docx.table import Table
     from docx.text.paragraph import Paragraph
@@ -194,6 +194,11 @@ class Document(ElementProxy):
     def part(self) -> DocumentPart:
         """The |DocumentPart| object of this document."""
         return self._part
+
+    @property
+    def protection(self) -> Protection:
+        """A |Protection| object providing access to the document's editing restriction."""
+        return self.settings.protection
 
     def save(self, path_or_stream: str | IO[bytes]):
         """Save this document to `path_or_stream`.
