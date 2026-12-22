@@ -17,7 +17,7 @@ from docx.opc.coreprops import CoreProperties
 from docx.oxml.document import CT_Body, CT_Document
 from docx.parts.document import DocumentPart
 from docx.section import Section, Sections
-from docx.settings import Settings
+from docx.settings import Protection, Settings
 from docx.shape import InlineShape, InlineShapes
 from docx.shared import Length
 from docx.styles.styles import Styles
@@ -242,6 +242,15 @@ class DescribeDocument:
 
         assert document.settings is settings_
 
+    def it_provides_access_to_its_protection(
+        self, document_part_: Mock, settings_: Mock, protection_: Mock
+    ):
+        document_part_.settings = settings_
+        settings_.protection = protection_
+        document = Document(cast(CT_Document, element("w:document")), document_part_)
+
+        assert document.protection is protection_
+
     def it_provides_access_to_its_styles(self, document_part_: Mock, styles_: Mock):
         document_part_.styles = styles_
         document = Document(cast(CT_Document, element("w:document")), document_part_)
@@ -372,6 +381,10 @@ class DescribeDocument:
     @pytest.fixture
     def sections_(self, request: FixtureRequest):
         return instance_mock(request, Sections)
+
+    @pytest.fixture
+    def protection_(self, request: FixtureRequest):
+        return instance_mock(request, Protection)
 
     @pytest.fixture
     def sections_prop_(self, request: FixtureRequest):

@@ -129,8 +129,9 @@ register_element_cls("w:pgSz", CT_PageSz)
 register_element_cls("w:sectPr", CT_SectPr)
 register_element_cls("w:type", CT_SectType)
 
-from .settings import CT_Settings
+from .settings import CT_DocumentProtection, CT_Settings
 
+register_element_cls("w:documentProtection", CT_DocumentProtection)
 register_element_cls("w:settings", CT_Settings)
 
 from .styles import CT_LatentStyles, CT_LsdException, CT_Style, CT_Styles

@@ -4,10 +4,22 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable
 
-from docx.oxml.xmlchemy import BaseOxmlElement, ZeroOrOne
+from docx.oxml.simpletypes import ST_OnOff, XsdString
+from docx.oxml.xmlchemy import BaseOxmlElement, OptionalAttribute, ZeroOrOne
 
 if TYPE_CHECKING:
     from docx.oxml.shared import CT_OnOff
+
+
+class CT_DocumentProtection(BaseOxmlElement):
+    """`w:documentProtection` element, an editing restriction on the document."""
+
+    edit: str | None = OptionalAttribute(  # pyright: ignore[reportAssignmentType]
+        "w:edit", XsdString
+    )
+    enforcement: bool | None = OptionalAttribute(  # pyright: ignore[reportAssignmentType]
+        "w:enforcement", ST_OnOff
+    )
 
 
 class CT_Settings(BaseOxmlElement):
@@ -15,6 +27,8 @@ class CT_Settings(BaseOxmlElement):
 
     get_or_add_evenAndOddHeaders: Callable[[], CT_OnOff]
     _remove_evenAndOddHeaders: Callable[[], None]
+    get_or_add_documentProtection: Callable[[], CT_DocumentProtection]
+    _remove_documentProtection: Callable[[], None]
 
     _tag_seq = (
         "w:writeProtection",
@@ -118,6 +132,9 @@ class CT_Settings(BaseOxmlElement):
     )
     evenAndOddHeaders: CT_OnOff | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:evenAndOddHeaders", successors=_tag_seq[48:]
+    )
+    documentProtection: CT_DocumentProtection | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
+        "w:documentProtection", successors=_tag_seq[35:]
     )
     del _tag_seq
 
