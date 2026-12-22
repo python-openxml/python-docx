@@ -57,3 +57,10 @@ allowing values to be expressed in the units most appropriate to the context.
    where hex RGB values are in use::
 
        >>> lavender = RGBColor(0xff, 0x99, 0xcc)
+
+
+ElementProxy objects
+--------------------
+
+.. autoclass:: ElementProxy
+   :members:
