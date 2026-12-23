@@ -88,7 +88,10 @@ class ImageParts:
         """Return the image part in this collection having a SHA1 hash matching `sha1`,
         or |None| if not found."""
         for image_part in self._image_parts:
-            if image_part.sha1 == sha1:
+            # An image that some other kind of relationship also targets can load as a
+            # plain |Part|, which has no `.sha1`. It stays in the collection so its
+            # partname is not reused for a new image.
+            if isinstance(image_part, ImagePart) and image_part.sha1 == sha1:
                 return image_part
         return None
 

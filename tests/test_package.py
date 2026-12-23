@@ -4,14 +4,18 @@
 
 from __future__ import annotations
 
+import io
+
 import pytest
 
 from docx.image.image import Image
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.opc.packuri import PackURI
+from docx.opc.part import Part
 from docx.package import ImageParts, Package
 from docx.parts.image import ImagePart
 
-from .unitutil.file import docx_path
+from .unitutil.file import docx_path, test_file
 from .unitutil.mock import (
     FixtureRequest,
     Mock,
@@ -44,6 +48,35 @@ class DescribePackage:
 
         assert len(image_parts) == 3
         assert all(isinstance(p, ImagePart) for p in image_parts)
+
+    def it_keeps_an_image_that_another_kind_of_relationship_also_targets(self):
+        """The loader makes such an image a plain |Part| when it finds that relationship first."""
+
+        def save_and_reopen(package: Package) -> Package:
+            stream = io.BytesIO()
+            package.save(stream)
+            return Package.open(stream)
+
+        def media_parts(package: Package) -> dict[str, Part]:
+            return {str(p.partname): p for p in package.iter_parts() if "/media/" in p.partname}
+
+        package = Package.open(docx_path("test"))
+        document_part = package.main_document_part
+        icon_part = package.get_or_add_image_part(test_file("python-icon.png"))
+        document_part.relate_to(icon_part, "http://example.com/relationships/other")
+        document_part.relate_to(icon_part, RT.IMAGE)
+        icon_blob = icon_part.blob
+
+        package = save_and_reopen(package)
+        assert type(media_parts(package)["/word/media/image1.png"]) is Part
+        monty_part = package.get_or_add_image_part(test_file("monty-truth.png"))
+        package.main_document_part.relate_to(monty_part, RT.IMAGE)
+        package = save_and_reopen(package)
+
+        assert {name: part.blob for name, part in media_parts(package).items()} == {
+            "/word/media/image1.png": icon_blob,
+            "/word/media/image2.png": monty_part.blob,
+        }
 
     # fixture components ---------------------------------------------
 
