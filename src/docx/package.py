@@ -44,12 +44,6 @@ class Package(OpcPackage):
                 continue
             if rel.target_part in self.image_parts:
                 continue
-            # an image that could not be parsed when the package was loaded
-            # (e.g. one having broken EXIF data) is represented by a plain
-            # |Part| and has no `.sha1` member; skip it here rather than fail
-            # with AttributeError on the next `add_picture()` call
-            if not isinstance(rel.target_part, ImagePart):
-                continue
             self.image_parts.append(cast("ImagePart", rel.target_part))
 
 
@@ -94,7 +88,10 @@ class ImageParts:
         """Return the image part in this collection having a SHA1 hash matching `sha1`,
         or |None| if not found."""
         for image_part in self._image_parts:
-            if image_part.sha1 == sha1:
+            # An image that some other kind of relationship also targets can load as a
+            # plain |Part|, which has no `.sha1`. It stays in the collection so its
+            # partname is not reused for a new image.
+            if isinstance(image_part, ImagePart) and image_part.sha1 == sha1:
                 return image_part
         return None
 
