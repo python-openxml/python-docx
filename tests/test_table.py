@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from typing import cast
 
 import pytest
 
+from docx import Document as open_document
 from docx.document import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import (
@@ -16,6 +18,8 @@ from docx.enum.table import (
     WD_TABLE_ALIGNMENT,
     WD_TABLE_DIRECTION,
 )
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.oxml.parser import parse_xml
 from docx.oxml.table import CT_Row, CT_Tbl, CT_TblGridCol, CT_Tc
 from docx.parts.document import DocumentPart
@@ -26,6 +30,13 @@ from docx.text.paragraph import Paragraph
 from .unitutil.cxml import element, xml
 from .unitutil.file import snippet_seq
 from .unitutil.mock import FixtureRequest, Mock, instance_mock, property_mock
+
+
+def omit_edge_cell(row: _Row, side: str) -> None:
+    row._tr.remove(row._tr.tc_lst[0 if side == "Before" else -1])
+    grid_omission = OxmlElement(f"w:grid{side}")
+    grid_omission.set(qn("w:val"), "1")
+    row._tr.get_or_add_trPr().append(grid_omission)
 
 
 class DescribeTable:
@@ -83,6 +94,40 @@ class DescribeTable:
         column_cells = table.column_cells(column_idx)
 
         assert column_cells == [1, 4, 7]
+
+    def it_keeps_column_cells_aligned_when_rows_omit_grid_positions(self):
+        document = open_document()
+        table = document.add_table(3, 3)
+        for row_idx, row in enumerate(table.rows):
+            for col_idx, cell in enumerate(row.cells):
+                cell.text = f"{row_idx},{col_idx}"
+        omit_edge_cell(table.rows[0], "Before")
+        omit_edge_cell(table.rows[1], "After")
+        stream = BytesIO()
+        document.save(stream)
+        stream.seek(0)
+        reloaded = open_document(stream).tables[0]
+
+        assert [cell.text for cell in reloaded.column_cells(0)] == ["1,0", "2,0"]
+        assert [cell.text for cell in reloaded.columns[1].cells] == ["0,1", "1,1", "2,1"]
+        assert [cell.text for cell in reloaded.columns[2].cells] == ["0,2", "2,2"]
+
+    def it_keeps_merged_cell_references_when_rows_omit_grid_positions(self):
+        table = open_document().add_table(3, 4)
+        merged = table.cell(0, 1).merge(table.cell(1, 2))
+        merged.text = "merged"
+        table.cell(2, 1).text = "below the merge"
+        omit_edge_cell(table.rows[0], "Before")
+        omit_edge_cell(table.rows[1], "Before")
+        omit_edge_cell(table.rows[2], "After")
+
+        first = table.column_cells(1)
+        second = table.column_cells(2)
+        assert [cell.text for cell in first] == ["merged", "merged", "below the merge"]
+        assert first[0] is first[1]
+        assert first[0]._tc is second[0]._tc is second[1]._tc is merged._tc
+        assert len(table.columns[0].cells) == 1
+        assert len(table.columns[3].cells) == 2
 
     def it_provides_access_to_the_cells_in_a_row(
         self, _cells_: Mock, _column_count_: Mock, document_: Mock
