@@ -413,8 +413,12 @@ class _Footer(_BaseHeaderFooter):
 
     def _drop_definition(self):
         """Remove footer definition (footer part) associated with this section."""
-        rId = self._sectPr.remove_footerReference(self._hdrftr_index)
-        self._document_part.drop_rel(rId)
+        reference = self._sectPr.get_footerReference(self._hdrftr_index)
+        if reference is None:
+            raise ValueError("CT_SectPr has no footer reference")
+        # Count the reference being removed before detaching it from the document.
+        self._document_part.drop_rel(reference.rId)
+        self._sectPr.remove(reference)
 
     @property
     def _has_definition(self) -> bool:
@@ -459,8 +463,12 @@ class _Header(_BaseHeaderFooter):
 
     def _drop_definition(self):
         """Remove header definition associated with this section."""
-        rId = self._sectPr.remove_headerReference(self._hdrftr_index)
-        self._document_part.drop_header_part(rId)
+        reference = self._sectPr.get_headerReference(self._hdrftr_index)
+        if reference is None:
+            raise ValueError("CT_SectPr has no header reference")
+        # Count the reference being removed before detaching it from the document.
+        self._document_part.drop_header_part(reference.rId)
+        self._sectPr.remove(reference)
 
     @property
     def _has_definition(self) -> bool:
