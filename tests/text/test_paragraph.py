@@ -184,6 +184,28 @@ class DescribeParagraph:
         if style:
             style_prop_.assert_called_once_with(style)
 
+    @pytest.mark.parametrize("error", [KeyError, ValueError])
+    def it_leaves_no_run_when_the_style_is_invalid(self, error, part_prop_, fake_parent):
+        p = element('w:p/w:r/w:t"first"')
+        paragraph = Paragraph(p, fake_parent)
+        part_prop_.return_value.get_style_id.side_effect = error("invalid style")
+        before = p.xml
+
+        with pytest.raises(error, match="invalid style"):
+            paragraph.add_run("second", style="missing")
+
+        assert p.xml == before
+
+    def it_discards_partial_run_text_when_a_character_is_invalid(self, fake_parent):
+        p = element('w:p/w:r/w:t"first"')
+        paragraph = Paragraph(p, fake_parent)
+        before = p.xml
+
+        with pytest.raises(ValueError, match="XML compatible"):
+            paragraph.add_run("second\t\x00")
+
+        assert p.xml == before
+
     def it_can_insert_a_paragraph_before_itself(self, insert_before_fixture):
         text, style, paragraph_, add_run_calls = insert_before_fixture
         paragraph = Paragraph(None, None)
