@@ -282,10 +282,18 @@ class CT_Styles(BaseOxmlElement):
 
         `w:style/@customStyle` is set based on the value of `builtin`.
         """
+        base_id = styleId_from_name(name)
+        used_ids = {style.styleId for style in self.style_lst}
+        style_id = base_id
+        suffix = 1
+        while style_id in used_ids:
+            style_id = f"{base_id}{suffix}"
+            suffix += 1
+
         style = self.add_style()
         style.type = style_type
         style.customStyle = None if builtin else True
-        style.styleId = styleId_from_name(name)
+        style.styleId = style_id
         style.name_val = name
         return style
 
