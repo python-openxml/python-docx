@@ -79,7 +79,10 @@ class Document(ElementProxy):
         first_run = runs[0]
         last_run = runs[-1]
 
-        # -- Note that comments can only appear in the document part --
+        # -- Both anchors must belong to this document's main story --
+        if first_run.part is not self._part or last_run.part is not self._part:
+            raise ValueError("comment anchors must be in this document's main body")
+
         comment = self.comments.add_comment(text=text, author=author, initials=initials)
 
         # -- let the first run orchestrate placement of the comment range start and end --

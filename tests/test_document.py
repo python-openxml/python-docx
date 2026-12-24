@@ -9,6 +9,7 @@ from typing import cast
 
 import pytest
 
+from docx import Document as open_document
 from docx.comments import Comment, Comments
 from docx.document import Document, _Body
 from docx.enum.section import WD_SECTION
@@ -392,6 +393,54 @@ class DescribeDocument:
     @pytest.fixture
     def tables_(self, request: FixtureRequest):
         return instance_mock(request, list)
+
+
+class DescribeCommentAnchors:
+    @pytest.mark.parametrize("foreign_endpoint", ["first", "last"])
+    def it_rejects_runs_from_another_document_without_mutating_either(self, foreign_endpoint: str):
+        document = open_document()
+        other_document = open_document()
+        local_run = document.add_paragraph("local").runs[0]
+        foreign_run = other_document.add_paragraph("foreign").runs[0]
+        runs = [foreign_run, local_run] if foreign_endpoint == "first" else [local_run, foreign_run]
+        document_xml = document.element.xml
+        other_xml = other_document.element.xml
+        relationship_ids = set(document.part.rels)
+
+        with pytest.raises(
+            ValueError, match="comment anchors must be in this document's main body"
+        ):
+            document.add_comment(runs, "Review comment")
+
+        assert document.element.xml == document_xml
+        assert other_document.element.xml == other_xml
+        assert set(document.part.rels) == relationship_ids
+
+    def it_rejects_a_header_run_as_a_comment_anchor(self):
+        document = open_document()
+        header = document.sections[0].header
+        header_run = header.paragraphs[0].add_run("header")
+        relationship_ids = set(document.part.rels)
+        header_xml = header.part.element.xml
+
+        with pytest.raises(
+            ValueError, match="comment anchors must be in this document's main body"
+        ):
+            document.add_comment(header_run, "Review comment")
+
+        assert header.part.element.xml == header_xml
+        assert set(document.part.rels) == relationship_ids
+
+    def it_allows_anchor_runs_in_separate_body_paragraphs(self):
+        document = open_document()
+        first = document.add_paragraph("first")
+        last = document.add_paragraph("last")
+
+        comment = document.add_comment([first.runs[0], last.runs[0]], "Review comment")
+
+        assert comment.text == "Review comment"
+        assert document.element.xpath("./w:body/w:p[1]/w:commentRangeStart")
+        assert document.element.xpath("./w:body/w:p[2]/w:commentRangeEnd")
 
 
 class Describe_Body:
