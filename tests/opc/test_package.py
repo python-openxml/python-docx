@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+import sys
+from io import BytesIO
+
 import pytest
 
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -98,6 +101,43 @@ class DescribeOpcPackage:
         assert part1 in pkg.iter_parts()
         assert part2 in pkg.iter_parts()
         assert len(list(pkg.iter_parts())) == 2
+
+    def it_walks_shared_and_cyclic_parts_in_depth_first_order(self):
+        pkg = OpcPackage()
+        first, second, shared = [
+            Part(PackURI(f"/{name}.bin"), "application/octet-stream", b"")
+            for name in ("first", "second", "shared")
+        ]
+        root1 = pkg.load_rel("urn:test", first, "rId1")
+        root2 = pkg.load_rel("urn:test", second, "rId2")
+        external = first.load_rel("urn:test", "https://example.org", "rId1", is_external=True)
+        child = first.load_rel("urn:test", shared, "rId2")
+        cycle = shared.load_rel("urn:test", first, "rId1")
+        other = second.load_rel("urn:test", shared, "rId1")
+
+        assert list(pkg.iter_rels()) == [root1, external, child, cycle, root2, other]
+        assert list(pkg.iter_parts()) == [first, shared, second]
+
+    def it_round_trips_a_chain_deeper_than_the_recursion_limit(self):
+        pkg = OpcPackage()
+        count = sys.getrecursionlimit() + 1
+        parts = [
+            Part(PackURI(f"/part{i}.bin"), "application/octet-stream", str(i).encode())
+            for i in range(count)
+        ]
+        pkg.load_rel("urn:test", parts[0], "rId1")
+        for parent, child in zip(parts, parts[1:]):
+            parent.load_rel("urn:test", child, "rId1")
+
+        assert list(pkg.iter_parts()) == parts
+        assert [rel.target_part for rel in pkg.iter_rels()] == parts
+        stream = BytesIO()
+        pkg.save(stream)
+        stream.seek(0)
+        reopened = OpcPackage.open(stream)
+        assert [(part.partname, part.blob) for part in reopened.iter_parts()] == [
+            (part.partname, part.blob) for part in parts
+        ]
 
     def it_can_find_the_next_available_vector_partname(
         self, next_partname_fixture, iter_parts_, PackURI_, packuri_
