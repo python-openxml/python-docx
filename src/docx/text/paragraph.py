@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Iterator, List, cast
 
 from docx.enum.style import WD_STYLE_TYPE
+from docx.oxml.parser import OxmlElement
 from docx.oxml.text.run import CT_R
 from docx.shared import StoryChild
 from docx.styles.style import ParagraphStyle
@@ -35,12 +36,15 @@ class Paragraph(StoryChild):
         carriage return (``\\r``) characters, each of which is converted to a line
         break. When `text` is `None`, the new run is empty.
         """
-        r = self._p.add_r()
+        # Build the run off-tree so a failed text or style assignment leaves
+        # the paragraph unchanged.
+        r = cast(CT_R, OxmlElement("w:r"))
         run = Run(r, self)
         if text:
             run.text = text
         if style:
             run.style = style
+        self._p.append(r)
         return run
 
     @property
