@@ -1,7 +1,13 @@
 """Test suite for the docx.parts.numbering module."""
 
+from io import BytesIO
+
 import pytest
 
+from docx import Document
+from docx.opc.constants import CONTENT_TYPE as CT
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml.ns import qn
 from docx.oxml.numbering import CT_Numbering
 from docx.parts.numbering import NumberingPart, _NumberingDefinitions
 
@@ -10,6 +16,34 @@ from ..unitutil.mock import class_mock, instance_mock
 
 
 class DescribeNumberingPart:
+    def it_creates_and_saves_a_missing_numbering_part(self) -> None:
+        document = Document()
+        rels = document.part.rels
+        rid = next(rid for rid, rel in rels.items() if rel.reltype == RT.NUMBERING)
+        del rels[rid]
+
+        part = document.part.numbering_part
+        assert part.content_type == CT.WML_NUMBERING
+        assert part.element.tag == qn("w:numbering")
+        assert len(part.numbering_definitions) == 0
+        assert document.part.numbering_part is part
+
+        stream = BytesIO()
+        document.save(stream)
+        stream.seek(0)
+        reopened = Document(stream)
+        assert reopened.part.numbering_part.element.tag == qn("w:numbering")
+        assert len(reopened.part.numbering_part.numbering_definitions) == 0
+
+    def it_avoids_existing_partnames_when_creating_a_numbering_part(self) -> None:
+        document = Document()
+        existing = document.part.numbering_part
+        package = document.part.package
+        assert package is not None
+        part = NumberingPart.new(package)
+        assert part.partname != existing.partname
+        assert part.package is document.part.package
+
     def it_provides_access_to_the_numbering_definitions(self, num_defs_fixture):
         (
             numbering_part,
