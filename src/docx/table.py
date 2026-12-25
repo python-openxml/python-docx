@@ -92,9 +92,31 @@ class Table(StoryChild):
 
     def column_cells(self, column_idx: int) -> list[_Cell]:
         """Sequence of cells in the column at `column_idx` in this table."""
+        column_count = self._column_count
+        rows = self._tbl.tr_lst
+        if 0 <= column_idx < column_count and any(tr.grid_before or tr.grid_after for tr in rows):
+            return self._column_cells_with_omissions(rows, column_idx)
+
         cells = self._cells
-        idxs = range(column_idx, len(cells), self._column_count)
+        idxs = range(column_idx, len(cells), column_count)
         return [cells[idx] for idx in idxs]
+
+    def _column_cells_with_omissions(self, rows: list[CT_Row], column_idx: int) -> list[_Cell]:
+        """Return populated cells at the given layout-grid offset in row order."""
+        cells: list[_Cell] = []
+        for tr in rows:
+            offset = column_idx - tr.grid_before
+            if offset < 0:
+                continue
+            for tc in tr.tc_lst:
+                span = tc.grid_span
+                if offset < span:
+                    # A vertical continuation has a cell at the same offset
+                    # in the previous row, so keep its existing cell proxy.
+                    cells.append(cells[-1] if tc.vMerge == ST_Merge.CONTINUE else _Cell(tc, self))
+                    break
+                offset -= span
+        return cells
 
     @lazyproperty
     def columns(self):
