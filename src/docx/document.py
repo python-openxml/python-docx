@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import IO, TYPE_CHECKING, Iterator, List, Sequence
 
 from docx.blkcntnr import BlockItemContainer
@@ -44,6 +45,8 @@ class Document(ElementProxy):
         text: str | None = "",
         author: str = "",
         initials: str | None = "",
+        *,
+        timestamp: dt.datetime | None = None,
     ) -> Comment:
         """Add a comment to the document, anchored to the specified runs.
 
@@ -73,6 +76,9 @@ class Document(ElementProxy):
         `initials` is optional on a comment and may be omitted by passing |None|, but Word adds an
         `initials` attribute by default and we follow that convention by using the empty string
         when no `initials` argument is provided.
+
+        Pass a timezone-aware `timestamp` to record when the comment was authored. It is
+        stored in UTC with second precision. The default is the current time.
         """
         # -- normalize `runs` to a sequence of runs --
         runs = [runs] if isinstance(runs, Run) else runs
@@ -80,7 +86,9 @@ class Document(ElementProxy):
         last_run = runs[-1]
 
         # -- Note that comments can only appear in the document part --
-        comment = self.comments.add_comment(text=text, author=author, initials=initials)
+        comment = self.comments.add_comment(
+            text=text, author=author, initials=initials, timestamp=timestamp
+        )
 
         # -- let the first run orchestrate placement of the comment range start and end --
         first_run.mark_comment_range(last_run, comment.comment_id)

@@ -5,10 +5,13 @@
 
 from __future__ import annotations
 
+import datetime as dt
+from io import BytesIO
 from typing import cast
 
 import pytest
 
+import docx
 from docx.comments import Comment, Comments
 from docx.document import Document, _Body
 from docx.enum.section import WD_SECTION
@@ -39,6 +42,19 @@ from .unitutil.mock import (
 class DescribeDocument:
     """Unit-test suite for `docx.document.Document`."""
 
+    def it_preserves_the_instant_of_a_comment_when_saved_and_reopened(self):
+        document = docx.Document()
+        run = document.add_paragraph("Review this").runs[0]
+        when = dt.datetime(2024, 3, 1, 0, 15, tzinfo=dt.timezone(dt.timedelta(hours=8)))
+        stream = BytesIO()
+
+        document.add_comment(run, "Check", "Reviewer", "R", timestamp=when)
+        document.save(stream)
+
+        comment = next(iter(docx.Document(stream).comments))
+        assert comment.timestamp == dt.datetime(2024, 2, 29, 16, 15, tzinfo=dt.timezone.utc)
+        assert (comment.text, comment.author, comment.initials) == ("Check", "Reviewer", "R")
+
     def it_can_add_a_comment(
         self,
         document_part_: Mock,
@@ -55,7 +71,7 @@ class DescribeDocument:
 
         comment = document.add_comment(run, "Comment text.")
 
-        comments_.add_comment.assert_called_once_with("Comment text.", "", "")
+        comments_.add_comment.assert_called_once_with("Comment text.", "", "", timestamp=None)
         run_mark_comment_range_.assert_called_once_with(run, run, 42)
         assert comment is comment_
 

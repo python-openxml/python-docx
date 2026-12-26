@@ -146,6 +146,34 @@ class DescribeComments:
         assert r.style == "CommentReference"
         assert r[-1].tag == qn("w:annotationRef")
 
+    @pytest.mark.parametrize(
+        ("offset_minutes", "expected"),
+        [
+            (0, "2024-03-01T00:15:30Z"),
+            (480, "2024-02-29T16:15:30Z"),
+            (330, "2024-02-29T18:45:30Z"),
+            (-300, "2024-03-01T05:15:30Z"),
+        ],
+    )
+    def it_stores_an_explicit_timestamp_in_utc(
+        self, comments: Comments, offset_minutes: int, expected: str
+    ):
+        zone = dt.timezone(dt.timedelta(minutes=offset_minutes))
+        when = dt.datetime(2024, 3, 1, 0, 15, 30, 123456, tzinfo=zone)
+
+        comment = comments.add_comment(timestamp=when)
+
+        assert comment._comment_elm.get(qn("w:date")) == expected
+        assert comment.timestamp == when.replace(microsecond=0)
+
+    def it_rejects_a_naive_timestamp_before_adding_a_comment(self, comments: Comments):
+        count = len(comments)
+
+        with pytest.raises(ValueError, match="timezone-aware"):
+            comments.add_comment(timestamp=dt.datetime(2024, 3, 1))
+
+        assert len(comments) == count
+
     def and_it_can_add_text_to_the_comment_when_adding_it(self, comments: Comments, package_: Mock):
         comment = comments.add_comment(text="para 1\n\npara 2")
 

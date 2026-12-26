@@ -110,6 +110,27 @@ A simple example is adding a comment to a paragraph::
 The API documentation for :meth:`.Document.add_comment` provides further details.
 
 
+Specifying when a comment was authored
+--------------------------------------
+
+When importing a review, pass a timezone-aware datetime as the keyword-only
+``timestamp`` argument to preserve the original instant::
+
+    >>> from datetime import datetime, timedelta, timezone
+    >>> from docx import Document
+    >>> doc = Document()
+    >>> run = doc.add_paragraph("Please review.").runs[0]
+    >>> local_time = datetime(2024, 3, 1, 0, 15, tzinfo=timezone(timedelta(hours=8)))
+    >>> note = doc.add_comment(run, "Check the figures.", timestamp=local_time)
+    >>> note.timestamp.isoformat()
+    '2024-02-29T16:15:00+00:00'
+
+The timestamp is stored in UTC to the nearest lower second. The original offset
+is not retained. The application reading the document controls how it displays
+the time. Omitting ``timestamp`` uses the current time. A datetime without a UTC
+offset raises ``ValueError``.
+
+
 Accessing and using the Comments collection
 -------------------------------------------
 
