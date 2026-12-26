@@ -127,6 +127,15 @@ class DescribeCoreProperties:
 
         assert core_properties.revision == expected_value
 
+    def it_rejects_a_boolean_revision_without_changing_the_previous_value(self):
+        xml = self.coreProperties("cp:revision", "42")
+        props = CoreProperties(cast("CT_CoreProperties", parse_xml(xml)))
+
+        with pytest.raises(ValueError, match="positive int"):
+            props.revision = True
+
+        assert props.revision == 42
+
     @pytest.mark.parametrize(("value", "str_val"), [(42, "42")])
     def it_can_change_the_revision_number(self, value: int, str_val: str):
         coreProperties = self.coreProperties(tagname="", str_val="")
