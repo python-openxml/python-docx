@@ -32,7 +32,14 @@ class Comments:
         """The number of comments in this collection."""
         return len(self._comments_elm.comment_lst)
 
-    def add_comment(self, text: str = "", author: str = "", initials: str | None = "") -> Comment:
+    def add_comment(
+        self,
+        text: str = "",
+        author: str = "",
+        initials: str | None = "",
+        *,
+        timestamp: dt.datetime | None = None,
+    ) -> Comment:
         """Add a new comment to the document and return it.
 
         The comment is added to the end of the comments collection and is assigned a unique
@@ -53,11 +60,19 @@ class Comments:
 
         `initials` is an optional attribute, set to the empty string by default. Passing |None|
         for the `initials` parameter causes that attribute to be omitted from the XML.
+
+        `timestamp` defaults to the current time. An explicit value must be a timezone-aware
+        datetime and is stored in UTC with second precision.
         """
+        if timestamp is None:
+            timestamp = dt.datetime.now(dt.timezone.utc)
+        elif timestamp.utcoffset() is None:
+            raise ValueError("timestamp must be a timezone-aware datetime")
+
         comment_elm = self._comments_elm.add_comment()
         comment_elm.author = author
         comment_elm.initials = initials
-        comment_elm.date = dt.datetime.now(dt.timezone.utc)
+        comment_elm.date = timestamp
         comment = Comment(comment_elm, self._comments_part)
 
         if text == "":
