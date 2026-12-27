@@ -33,6 +33,7 @@ from docx.oxml.text.run import (
     CT_Cr,
     CT_NoBreakHyphen,
     CT_PTab,
+    CT_SoftHyphen,
     CT_Text,
 )
 
@@ -75,6 +76,7 @@ register_element_cls("w:lastRenderedPageBreak", CT_LastRenderedPageBreak)
 register_element_cls("w:noBreakHyphen", CT_NoBreakHyphen)
 register_element_cls("w:ptab", CT_PTab)
 register_element_cls("w:r", CT_R)
+register_element_cls("w:softHyphen", CT_SoftHyphen)
 register_element_cls("w:t", CT_Text)
 
 # ---------------------------------------------------------------------------

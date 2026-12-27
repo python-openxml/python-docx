@@ -39,3 +39,9 @@ class DescribeCT_R:
         r = cast(CT_R, element(cxml))
 
         assert r.text == "\n\n-\tfoobar\t"
+
+    def it_preserves_soft_hyphens_in_text_and_inner_content(self):
+        r = cast(CT_R, element('w:r/(w:t"co",w:softHyphen,w:t"operate")'))
+
+        assert r.text == "co\u00adoperate"
+        assert r.inner_content_items == ["co\u00adoperate"]
