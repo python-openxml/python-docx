@@ -74,6 +74,7 @@ class CT_R(BaseOxmlElement):
                 " | w:lastRenderedPageBreak"
                 " | w:noBreakHyphen"
                 " | w:ptab"
+                " | w:softHyphen"
                 " | w:t"
                 " | w:tab"
             ):
@@ -134,7 +135,10 @@ class CT_R(BaseOxmlElement):
         equivalent.
         """
         return "".join(
-            str(e) for e in self.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab")
+            str(e)
+            for e in self.xpath(
+                "w:br | w:cr | w:noBreakHyphen | w:ptab | w:softHyphen | w:t | w:tab"
+            )
         )
 
     @text.setter
@@ -235,6 +239,13 @@ class CT_PTab(BaseOxmlElement):
         for all run inner-context text elements.
         """
         return "\t"
+
+
+class CT_SoftHyphen(BaseOxmlElement):
+    """`<w:softHyphen>` marks a discretionary hyphenation point within a word."""
+
+    def __str__(self) -> str:
+        return "\u00ad"
 
 
 # -- CT_Tab functionality is provided by CT_TabStop which also uses `w:tab` tag. That
