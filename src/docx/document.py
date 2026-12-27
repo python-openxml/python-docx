@@ -147,7 +147,7 @@ class Document(ElementProxy):
         new_sectPr.start_type = start_type
         return Section(new_sectPr, self._part)
 
-    def add_table(self, rows: int, cols: int, style: str | _TableStyle | None = None):
+    def add_table(self, rows: int, cols: int, style: str | _TableStyle | None = None) -> Table:
         """Add a table having row and column counts of `rows` and `cols` respectively.
 
         `style` may be a table style object or a table style name. If `style` is |None|,

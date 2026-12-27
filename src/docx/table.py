@@ -34,7 +34,7 @@ class Table(StoryChild):
         self._element = tbl
         self._tbl = tbl
 
-    def add_column(self, width: Length):
+    def add_column(self, width: Length) -> _Column:
         """Return a |_Column| object of `width`, newly added rightmost to the table."""
         tblGrid = self._tbl.tblGrid
         gridCol = tblGrid.add_gridCol()
@@ -44,7 +44,7 @@ class Table(StoryChild):
             tc.width = width
         return _Column(gridCol, self)
 
-    def add_row(self):
+    def add_row(self) -> _Row:
         """Return a |_Row| instance, newly added bottom-most to the table."""
         tbl = self._tbl
         tr = tbl.add_tr()
@@ -97,7 +97,7 @@ class Table(StoryChild):
         return [cells[idx] for idx in idxs]
 
     @lazyproperty
-    def columns(self):
+    def columns(self) -> _Columns:
         """|_Columns| instance representing the sequence of columns in this table."""
         return _Columns(self._tbl, self)
 
@@ -355,7 +355,7 @@ class _Columns(Parented):
         self._parent = parent
         self._tbl = tbl
 
-    def __getitem__(self, idx: int):
+    def __getitem__(self, idx: int) -> _Column:
         """Provide indexed access, e.g. 'columns[0]'."""
         try:
             gridCol = self._gridCol_lst[idx]
@@ -364,11 +364,11 @@ class _Columns(Parented):
             raise IndexError(msg)
         return _Column(gridCol, self)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[_Column]:
         for gridCol in self._gridCol_lst:
             yield _Column(gridCol, self)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._gridCol_lst)
 
     @property
