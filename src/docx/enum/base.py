@@ -60,10 +60,10 @@ class BaseXmlEnum(int, enum.Enum):
             WD_PARAGRAPH_ALIGNMENT.CENTER
 
         """
-        member = next((member for member in cls if member.xml_value == xml_value), None)
-        if member is None:
-            raise ValueError(f"{cls.__name__} has no XML mapping for '{xml_value}'")
-        return member
+        for member in cls:
+            if member.xml_value == xml_value:
+                return member
+        raise ValueError(f"{cls.__name__} has no XML mapping for '{xml_value}'")
 
     @classmethod
     def to_xml(cls: Type[_T], value: int | _T | None) -> str | None:
