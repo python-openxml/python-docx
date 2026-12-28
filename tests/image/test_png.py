@@ -127,11 +127,12 @@ class Describe_PngParser:
         png_parser = _PngParser(chunks_)
         return png_parser, horz_dpi, vert_dpi
 
-    @pytest.fixture(params=[(-1, -1), (0, 1000), (None, 1000), (1, 0), (1, None)])
+    @pytest.fixture(params=[(-1, -1), (0, 1000), (None, 1000), (1, 0), (1, None), (1, 19)])
     def no_dpi_fixture(self, request, chunks_):
         """
         Scenarios are: 1) no pHYs chunk in PNG stream, 2) units specifier
-        other than 1; 3) px_per_unit is 0; 4) px_per_unit is None
+        other than 1; 3) px_per_unit is 0; 4) px_per_unit is None;
+        5) the resolution rounds to 0 dpi
         """
         units_specifier, px_per_unit = request.param
         if units_specifier == -1:

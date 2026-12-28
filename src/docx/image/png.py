@@ -85,7 +85,9 @@ class _PngParser:
         """Return dots per inch value calculated from `units_specifier` and
         `px_per_unit`."""
         if units_specifier == 1 and px_per_unit:
-            return int(round(px_per_unit * 0.0254))
+            dpi = round(px_per_unit * 0.0254)
+            if dpi:
+                return dpi
         return 72
 
 
