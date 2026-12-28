@@ -21,6 +21,18 @@ class DescribeTabStop:
         assert tab_stop._tab is tabs[new_idx]
         assert tabs.xml == expected_xml
 
+    def it_keeps_other_references_to_a_moved_tab_stop(self):
+        tab_stops = TabStops(element("w:pPr"))
+        first = tab_stops.add_tab_stop(Twips(360))
+        tab_stops.add_tab_stop(Twips(720))
+        same_stop = tab_stops[0]
+
+        first.position = Twips(960)
+        same_stop.alignment = WD_TAB_ALIGNMENT.RIGHT
+
+        assert same_stop.position == Twips(960)
+        assert tab_stops[1].alignment == WD_TAB_ALIGNMENT.RIGHT
+
     def it_knows_its_alignment(self, alignment_get_fixture):
         tab_stop, expected_value = alignment_get_fixture
         assert tab_stop.alignment == expected_value
