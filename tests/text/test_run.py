@@ -93,6 +93,18 @@ class DescribeRun:
         run = Run(cast(CT_R, element(r_cxml)), paragraph_)
         assert run.contains_page_break == expected_value
 
+    def it_reads_ruby_base_text_without_the_phonetic_guide(self, fake_parent: t.ProvidesStoryPart):
+        p_cxml = (
+            'w:p/w:r/(w:t"To ",w:ruby/(w:rubyPr,w:rt/w:r/w:t"とうきょう",'
+            'w:rubyBase/(w:r/w:t"東",w:r/w:t"京")),w:tab,w:t"Station")'
+        )
+        paragraph = Paragraph(cast(CT_P, element(p_cxml)), fake_parent)
+        run = paragraph.runs[0]
+
+        assert run.text == "To 東京\tStation"
+        assert paragraph.text == run.text
+        assert list(run.iter_inner_content()) == [run.text]
+
     @pytest.mark.parametrize(
         ("r_cxml", "expected"),
         [

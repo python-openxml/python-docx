@@ -160,7 +160,7 @@ class Run(StoryChild):
         future releases.
 
         There are a number of element-types that can appear inside a run, but most of
-        those (w:br, w:cr, w:noBreakHyphen, w:t, w:tab) have a clear plain-text
+        those (w:br, w:cr, w:noBreakHyphen, w:ptab, w:ruby, w:t, w:tab) have a plain-text
         equivalent. Any contiguous range of such elements is generated as a single
         `str`. Rendered page-break and drawing elements are generated individually. Any
         other elements are ignored.
@@ -210,7 +210,8 @@ class Run(StoryChild):
         adds a `\\t` character. A `<w:cr/>` or `<w:br>` element each add a `\\n`
         character. Note that a `<w:br>` element can indicate a page break or column
         break as well as a line break. Only line-break `<w:br>` elements translate to
-        a `\\n` character. Others are ignored. All other content child elements, such as
+        a `\\n` character. Others are ignored. A `<w:ruby>` element contributes its base
+        text without the phonetic guide. Other content child elements, such as
         `<w:drawing>`, are ignored.
 
         Assigning text to this property has the reverse effect, translating each `\\t`

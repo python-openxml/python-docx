@@ -273,6 +273,7 @@ class CT_LastRenderedPageBreak(BaseOxmlElement):
             " | self::w:drawing"
             " | self::w:noBreakHyphen"
             " | self::w:ptab"
+            " | self::w:ruby"
             " | self::w:t"
             " | self::w:tab"
         )
