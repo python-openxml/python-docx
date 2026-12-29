@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from io import BytesIO
+
 import pytest
 
 from docx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -98,6 +100,29 @@ class DescribeOpcPackage:
         assert part1 in pkg.iter_parts()
         assert part2 in pkg.iter_parts()
         assert len(list(pkg.iter_parts())) == 2
+
+    def it_can_round_trip_a_deep_relationship_graph(self):
+        pkg = OpcPackage()
+        parts = [
+            Part(PackURI(f"/part{i}.bin"), "application/octet-stream", b"data") for i in range(1100)
+        ]
+        reltype = "http://example.org/related"
+        pkg.load_rel(reltype, parts[0], "rId1")
+        for parent, child in zip(parts, parts[1:]):
+            parent.load_rel(reltype, child, "rId1")
+        parts[-1].load_rel(reltype, parts[0], "rId1")
+        pkg.load_rel(reltype, parts[-1], "rId2")
+        pkg.load_rel(RT.HYPERLINK, "https://example.org", "rId3", is_external=True)
+
+        stream = BytesIO()
+        pkg.save(stream)
+        reopened = OpcPackage.open(stream)
+
+        assert [part.partname for part in reopened.iter_parts()] == [p.partname for p in parts]
+        assert [rel.rId for rel in reopened.iter_rels()] == ["rId1"] * (len(parts) + 1) + [
+            "rId2",
+            "rId3",
+        ]
 
     def it_can_find_the_next_available_vector_partname(
         self, next_partname_fixture, iter_parts_, PackURI_, packuri_
