@@ -47,44 +47,34 @@ class OpcPackage:
         """Generate exactly one reference to each relationship in the package by
         performing a depth-first traversal of the rels graph."""
 
-        def walk_rels(
-            source: OpcPackage | Part, visited: list[Part] | None = None
-        ) -> Iterator[_Relationship]:
-            visited = [] if visited is None else visited
-            for rel in source.rels.values():
-                yield rel
-                if rel.is_external:
-                    continue
-                part = rel.target_part
-                if part in visited:
-                    continue
-                visited.append(part)
-                new_source = part
-                for rel in walk_rels(new_source, visited):
-                    yield rel
-
-        for rel in walk_rels(self):
+        for rel, _ in self._walk_rels():
             yield rel
 
     def iter_parts(self) -> Iterator[Part]:
-        """Generate exactly one reference to each of the parts in the package by
-        performing a depth-first traversal of the rels graph."""
-
-        def walk_parts(source, visited=[]):
-            for rel in source.rels.values():
-                if rel.is_external:
-                    continue
-                part = rel.target_part
-                if part in visited:
-                    continue
-                visited.append(part)
+        """Generate each part once in depth-first relationship order."""
+        for _, part in self._walk_rels():
+            if part is not None:
                 yield part
-                new_source = part
-                for part in walk_parts(new_source, visited):
-                    yield part
 
-        for part in walk_parts(self):
-            yield part
+    def _walk_rels(self) -> Iterator[tuple[_Relationship, Part | None]]:
+        """Yield each relationship and the part it discovers, if any."""
+        visited: set[int] = set()
+        stack = [iter(self.rels.values())]
+        while stack:
+            rel = next(stack[-1], None)
+            if rel is None:
+                stack.pop()
+                continue
+
+            # External links and back edges are still relationships, but do not
+            # introduce a new part to visit.
+            if rel.is_external or id(rel.target_part) in visited:
+                yield rel, None
+                continue
+            part = rel.target_part
+            visited.add(id(part))
+            yield rel, part
+            stack.append(iter(part.rels.values()))
 
     def load_rel(self, reltype: str, target: Part | str, rId: str, is_external: bool = False):
         """Return newly added |_Relationship| instance of `reltype` between this part
