@@ -197,8 +197,8 @@ class CT_CoreProperties(BaseOxmlElement):
         datetime_str = element.text
         try:
             return self._parse_W3CDTF_to_datetime(datetime_str)
-        except ValueError:
-            # invalid datetime strings are ignored
+        except (ValueError, OverflowError):
+            # The timezone offset can put an otherwise valid date outside the UTC range.
             return None
 
     def _get_or_add(self, prop_name: str) -> BaseOxmlElement:
