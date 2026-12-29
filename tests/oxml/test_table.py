@@ -4,13 +4,14 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import cast
 
 import pytest
 
 from docx.exceptions import InvalidSpanError
 from docx.oxml.parser import parse_xml
-from docx.oxml.table import CT_Row, CT_Tbl, CT_Tc
+from docx.oxml.table import CT_Row, CT_Tbl, CT_Tc, _cell_xpath
 from docx.oxml.text.paragraph import CT_P
 
 from ..unitutil.cxml import element, xml
@@ -38,6 +39,22 @@ class DescribeCT_Row:
         tr = cast(CT_Tbl, parse_xml(snippet_seq("tbl-cells")[snippet_idx])).tr_lst[row_idx]
         with pytest.raises(ValueError, match=f"no `tc` element at grid_offset={col_idx}"):
             tr.tc_at_grid_offset(col_idx)
+
+
+class DescribeCT_Tbl:
+    def it_reuses_compiled_cell_queries_only_within_a_thread(self):
+        def cell_queries():
+            tbl = cast(CT_Tbl, element("w:tbl/w:tr/w:tc"))
+            assert tbl.unmerged_tc_at(0) is tbl.tr_lst[0].tc_lst[0]
+            return (_cell_xpath.has_span, _cell_xpath.tc_at)
+
+        queries = cell_queries()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            other_queries = pool.submit(cell_queries).result()
+
+        for first, second, other in zip(queries, cell_queries(), other_queries):
+            assert first is second
+            assert first is not other
 
 
 class DescribeCT_Tc:
