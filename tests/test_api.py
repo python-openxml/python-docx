@@ -5,6 +5,7 @@ import pytest
 from docx.api import Document as DocumentFactoryFn
 from docx.document import Document as DocumentCls
 from docx.opc.constants import CONTENT_TYPE as CT
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 
 from .unitutil.mock import FixtureRequest, Mock, class_mock, function_mock, instance_mock
 
@@ -34,6 +35,11 @@ class DescribeDocument:
 
         Package_.open.assert_called_once_with("default-document.docx")
         assert document is document_
+
+    def it_does_not_include_a_thumbnail_in_a_new_document(self):
+        document = DocumentFactoryFn()
+
+        assert all(rel.reltype != RT.THUMBNAIL for rel in document.part.package.rels.values())
 
     def it_raises_on_not_a_Word_file(self, Package_: Mock):
         Package_.open.return_value.main_document_part.content_type = "BOGUS"
