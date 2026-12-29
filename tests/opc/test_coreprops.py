@@ -116,6 +116,13 @@ class DescribeCoreProperties:
 
         assert core_properties._element.xml == expected_xml
 
+    @pytest.mark.parametrize("value", ["0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00"])
+    def it_ignores_dates_outside_the_utc_datetime_range(self, value: str):
+        xml = self.coreProperties("dcterms:created", value)
+        properties = CoreProperties(cast("CT_CoreProperties", parse_xml(xml)))
+
+        assert properties.created is None
+
     @pytest.mark.parametrize(
         ("str_val", "expected_value"),
         [("42", 42), (None, 0), ("foobar", 0), ("-17", 0), ("32.7", 0)],
