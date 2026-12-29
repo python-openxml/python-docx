@@ -40,6 +40,22 @@ class DescribeRenderedPageBreak:
 
         assert preceding_fragment is None
 
+    def it_keeps_ruby_text_on_both_sides_of_a_page_break(self, fake_parent: t.ProvidesStoryPart):
+        p_cxml = (
+            'w:p/w:r/(w:ruby/(w:rubyPr,w:rt/w:r/w:t"ひ",w:rubyBase/w:r/w:t"日"),'
+            'w:lastRenderedPageBreak,w:ruby/(w:rubyPr,w:rt/w:r/w:t"つき",w:rubyBase/w:r/w:t"月"))'
+        )
+        p = cast(CT_P, element(p_cxml))
+        page_break = RenderedPageBreak(p.lastRenderedPageBreaks[0], fake_parent)
+
+        before = page_break.preceding_paragraph_fragment
+        after = page_break.following_paragraph_fragment
+
+        assert before is not None
+        assert before.text == "日"
+        assert after is not None
+        assert after.text == "月"
+
     def it_can_split_off_the_preceding_paragraph_content_when_in_a_run(
         self, fake_parent: t.ProvidesStoryPart
     ):

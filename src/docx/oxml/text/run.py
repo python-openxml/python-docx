@@ -74,6 +74,7 @@ class CT_R(BaseOxmlElement):
                 " | w:lastRenderedPageBreak"
                 " | w:noBreakHyphen"
                 " | w:ptab"
+                " | w:ruby"
                 " | w:t"
                 " | w:tab"
             ):
@@ -134,7 +135,8 @@ class CT_R(BaseOxmlElement):
         equivalent.
         """
         return "".join(
-            str(e) for e in self.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab")
+            str(e)
+            for e in self.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:ruby | w:t | w:tab")
         )
 
     @text.setter
@@ -235,6 +237,14 @@ class CT_PTab(BaseOxmlElement):
         for all run inner-context text elements.
         """
         return "\t"
+
+
+class CT_Ruby(BaseOxmlElement):
+    """`<w:ruby>` element, pairing base text with a phonetic guide."""
+
+    def __str__(self) -> str:
+        """Return the base text, omitting the pronunciation in `w:rt`."""
+        return "".join(r.text for r in self.xpath("w:rubyBase/w:r"))
 
 
 # -- CT_Tab functionality is provided by CT_TabStop which also uses `w:tab` tag. That
