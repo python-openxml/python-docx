@@ -39,8 +39,11 @@ from .unitutil.mock import (
 class DescribeDocument:
     """Unit-test suite for `docx.document.Document`."""
 
+    @pytest.mark.parametrize(("text", "expected"), [("Comment text.", "Comment text."), (None, "")])
     def it_can_add_a_comment(
         self,
+        text: str | None,
+        expected: str,
         document_part_: Mock,
         comments_prop_: Mock,
         comments_: Mock,
@@ -53,9 +56,9 @@ class DescribeDocument:
         document = Document(cast(CT_Document, element("w:document/w:body/w:p/w:r")), document_part_)
         run = document.paragraphs[0].runs[0]
 
-        comment = document.add_comment(run, "Comment text.")
+        comment = document.add_comment(run, text)
 
-        comments_.add_comment.assert_called_once_with("Comment text.", "", "")
+        comments_.add_comment.assert_called_once_with(expected, "", "")
         run_mark_comment_range_.assert_called_once_with(run, run, 42)
         assert comment is comment_
 
