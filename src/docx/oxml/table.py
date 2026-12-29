@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from operator import index
+from sys import maxsize
+from threading import local
 from typing import TYPE_CHECKING, Callable, cast
+
+from lxml import etree
 
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_ROW_HEIGHT_RULE, WD_TABLE_DIRECTION
 from docx.exceptions import InvalidSpanError
-from docx.oxml.ns import nsdecls, qn
+from docx.oxml.ns import nsdecls, nsmap, qn
 from docx.oxml.parser import parse_xml
 from docx.oxml.shared import CT_DecimalNumber
 from docx.oxml.simpletypes import (
@@ -27,6 +32,8 @@ from docx.oxml.xmlchemy import (
     ZeroOrOne,
 )
 from docx.shared import Emu, Length, Twips
+
+_CELL_NS = {"w": nsmap["w"]}
 
 if TYPE_CHECKING:
     from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -143,6 +150,17 @@ class CT_Row(BaseOxmlElement):
         return CT_Tc.new()
 
 
+class _CellXPath(local):
+    """Reuse compiled expressions per thread because lxml locks each evaluator during use."""
+
+    def __init__(self) -> None:
+        self.has_span = etree.XPath("boolean(./w:tr/w:tc/w:tcPr/w:gridSpan)", namespaces=_CELL_NS)
+        self.tc_at = etree.XPath("(./w:tr/w:tc)[$pos]", namespaces=_CELL_NS)
+
+
+_cell_xpath = _CellXPath()
+
+
 class CT_Tbl(BaseOxmlElement):
     """``<w:tbl>`` element."""
 
@@ -176,6 +194,16 @@ class CT_Tbl(BaseOxmlElement):
     def col_count(self):
         """The number of grid columns in this table."""
         return len(self.tblGrid.gridCol_lst)
+
+    def unmerged_tc_at(self, idx: int) -> CT_Tc | None:
+        """Return the cell at a flat grid index or None for general grid resolution."""
+        # Without horizontal spans the XML cells have the same flat indices as
+        # the layout grid. Only a vertical continuation needs an earlier cell.
+        idx = index(idx)
+        if not 0 <= idx <= maxsize or _cell_xpath.has_span(self):
+            return None
+        tc = _cell_xpath.tc_at(self, pos=idx + 1)[0]
+        return None if tc.vMerge == ST_Merge.CONTINUE else tc
 
     def iter_tcs(self):
         """Generate each of the `w:tc` elements in this table, left to right and top to
