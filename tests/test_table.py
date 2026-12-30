@@ -347,6 +347,10 @@ class Describe_Cell:
             ('w:tc/(w:p/w:r/w:t"foo",w:p/w:r/w:t"bar")', "foo\nbar"),
             ('w:tc/(w:tcPr,w:p/w:r/w:t"foobar")', "foobar"),
             ('w:tc/w:p/w:r/(w:t"fo",w:tab,w:t"ob",w:br,w:t"ar",w:br)', "fo\tob\nar\n"),
+            (
+                'w:tc/w:p/(w:r/(w:t"A",w:instrText"skip"),w:hyperlink/w:r/w:t"B",w:r/w:t"C")',
+                "ABC",
+            ),
         ],
     )
     def it_knows_what_text_it_contains(self, tc_cxml: str, expected_text: str, parent_: Mock):
