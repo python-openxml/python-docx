@@ -108,6 +108,7 @@ class CT_PPr(BaseOxmlElement):
     widowControl = ZeroOrOne("w:widowControl", successors=_tag_seq[6:])
     numPr = ZeroOrOne("w:numPr", successors=_tag_seq[7:])
     tabs = ZeroOrOne("w:tabs", successors=_tag_seq[11:])
+    autoSpaceDN = ZeroOrOne("w:autoSpaceDN", successors=_tag_seq[18:])
     spacing = ZeroOrOne("w:spacing", successors=_tag_seq[22:])
     ind: CT_Ind | None = ZeroOrOne(  # pyright: ignore[reportAssignmentType]
         "w:ind", successors=_tag_seq[23:]
@@ -118,6 +119,21 @@ class CT_PPr(BaseOxmlElement):
     )
     sectPr = ZeroOrOne("w:sectPr", successors=_tag_seq[35:])
     del _tag_seq
+
+    @property
+    def autoSpaceDN_val(self) -> bool | None:
+        """The value of `autoSpaceDN/@val` or |None| if not present."""
+        autoSpaceDN = self.autoSpaceDN
+        if autoSpaceDN is None:
+            return None
+        return autoSpaceDN.val
+
+    @autoSpaceDN_val.setter
+    def autoSpaceDN_val(self, value: bool | None):
+        if value is None:
+            self._remove_autoSpaceDN()
+        else:
+            self.get_or_add_autoSpaceDN().val = value
 
     @property
     def first_line_indent(self) -> Length | None:

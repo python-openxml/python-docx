@@ -28,6 +28,22 @@ class ParagraphFormat(ElementProxy):
         pPr.jc_val = value
 
     @property
+    def auto_space_digits(self) -> bool | None:
+        """|True| to automatically adjust spacing between East Asian text and digits.
+
+        |False| disables this adjustment. |None| indicates the setting is inherited
+        from the style hierarchy.
+        """
+        pPr = self._element.pPr
+        if pPr is None:
+            return None
+        return pPr.autoSpaceDN_val
+
+    @auto_space_digits.setter
+    def auto_space_digits(self, value: bool | None):
+        self._element.get_or_add_pPr().autoSpaceDN_val = value
+
+    @property
     def first_line_indent(self):
         """|Length| value specifying the relative difference in indentation for the
         first line of the paragraph.

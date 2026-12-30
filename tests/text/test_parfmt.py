@@ -303,6 +303,10 @@ class DescribeParagraphFormat:
 
     @pytest.fixture(
         params=[
+            ("w:p", "auto_space_digits", None),
+            ("w:p/w:pPr", "auto_space_digits", None),
+            ("w:p/w:pPr/w:autoSpaceDN", "auto_space_digits", True),
+            ("w:p/w:pPr/w:autoSpaceDN{w:val=0}", "auto_space_digits", False),
             ("w:p", "keep_together", None),
             ("w:p/w:pPr/w:keepLines{w:val=on}", "keep_together", True),
             ("w:p/w:pPr/w:keepLines{w:val=0}", "keep_together", False),
@@ -324,6 +328,14 @@ class DescribeParagraphFormat:
 
     @pytest.fixture(
         params=[
+            ("w:p", "auto_space_digits", True, "w:p/w:pPr/w:autoSpaceDN"),
+            (
+                "w:p/w:pPr/w:autoSpaceDN",
+                "auto_space_digits",
+                False,
+                "w:p/w:pPr/w:autoSpaceDN{w:val=0}",
+            ),
+            ("w:p/w:pPr/w:autoSpaceDN{w:val=0}", "auto_space_digits", None, "w:p/w:pPr"),
             ("w:p", "keep_together", True, "w:p/w:pPr/w:keepLines"),
             ("w:p", "keep_with_next", True, "w:p/w:pPr/w:keepNext"),
             ("w:p", "page_break_before", True, "w:p/w:pPr/w:pageBreakBefore"),
