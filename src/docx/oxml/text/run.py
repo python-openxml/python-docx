@@ -21,6 +21,9 @@ if TYPE_CHECKING:
 # Run-level elements
 
 
+_TEXT_TAGS = frozenset(qn(tag) for tag in "w:br w:cr w:noBreakHyphen w:ptab w:t w:tab".split())
+
+
 class CT_R(BaseOxmlElement):
     """`<w:r>` element, containing the properties and text for a run."""
 
@@ -133,9 +136,7 @@ class CT_R(BaseOxmlElement):
         Inner-content child elements like `w:tab` are translated to their text
         equivalent.
         """
-        return "".join(
-            str(e) for e in self.xpath("w:br | w:cr | w:noBreakHyphen | w:ptab | w:t | w:tab")
-        )
+        return "".join(str(e) for e in self if e.tag in _TEXT_TAGS)
 
     @text.setter
     def text(self, text: str):  # pyright: ignore[reportIncompatibleMethodOverride]
