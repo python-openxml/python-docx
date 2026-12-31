@@ -1,5 +1,8 @@
 """Unit test suite for docx.parts.image module."""
 
+import hashlib
+from unittest.mock import patch
+
 import pytest
 
 from docx.image.image import Image
@@ -46,6 +49,18 @@ class DescribeImagePart:
         blob = b"fO0Bar"
         image_part = ImagePart(None, None, blob)
         assert image_part.sha1 == "4921e7002ddfba690a937d54bda226a7b8bdeb68"
+
+    def it_reuses_the_digest_across_image_lookups(self):
+        package = Package()
+        blob = b"image contents"
+        part = ImagePart.load(PackURI("/word/media/image1.png"), CT.PNG, blob, package)
+        package.image_parts.append(part)
+        digest = hashlib.sha1(blob).hexdigest()
+
+        with patch("docx.parts.image.hashlib.sha1", wraps=hashlib.sha1) as sha1:
+            assert package.image_parts._get_by_sha1("missing") is None
+            assert package.image_parts._get_by_sha1(digest) is part
+            sha1.assert_called_once_with(blob)
 
     # fixtures -------------------------------------------------------
 
