@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from docx.image.image import Image
 from docx.opc.part import Part
-from docx.shared import Emu, Inches
+from docx.shared import Emu, Inches, lazyproperty
 
 if TYPE_CHECKING:
     from docx.opc.package import OpcPackage
@@ -74,7 +74,7 @@ class ImagePart(Part):
         package being opened by ``Document(...)`` call."""
         return cls(partname, content_type, blob)
 
-    @property
-    def sha1(self):
-        """SHA1 hash digest of the blob of this image part."""
+    @lazyproperty
+    def sha1(self) -> str:
+        """Digest of this image's bytes, reused on each deduplication lookup."""
         return hashlib.sha1(self.blob).hexdigest()
