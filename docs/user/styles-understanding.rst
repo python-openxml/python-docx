@@ -50,21 +50,24 @@ work around it, so here it is up top.
    The file would get a little bloated if it contained all the style
    definitions you could use but haven't.
 
-#. If you apply a style using |docx| that's not defined in your file (in the
-   styles.xml part if you're curious), Word just ignores it. It doesn't
-   complain, it just doesn't change how things are formatted. I'm sure
-   there's a good reason for this. But it can present as a bit of a puzzle if
-   you don't understand how Word works that way.
+#. When you assign a paragraph style by name, |docx| looks it up in the
+   document's style definitions. For example, ``paragraph.style = "Quote"``
+   raises ``KeyError`` if |docx| cannot resolve ``"Quote"`` in that document.
+   Seeing the style in Word's gallery does not guarantee it is defined in
+   the file.
+
+#. Word can also open a file that already refers to a missing style, for
+   example after a style definition was deleted. In that case Word falls
+   back to the default style for that content.
 
 #. When you use a style, Word adds it to the file. Once there, it stays.
    I imagine there's a way to get rid of it, but you have to work at it. If
    you apply a style, delete the content you applied it to, and then save the
    document; the style definition stays in the saved file.
 
-All this adds up to the following: If you want to use a style in a document you
-create with |docx|, the document you start with must contain the style
-definition. Otherwise it just won't work. It won't raise an exception, it just
-won't work.
+Before assigning a paragraph style by name, you can check whether it is
+defined with ``"Quote" in document.styles``. If the built-in style you want
+is missing, apply it in Word and save your starting document.
 
 If you use the "default" template document, it contains the styles listed
 below, most of the ones you're likely to want if you're not designing your own.
