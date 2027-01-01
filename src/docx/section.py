@@ -276,6 +276,13 @@ class Sections(Sequence[Section]):
                 Section(sectPr, self._document_part)
                 for sectPr in self._document_elm.sectPr_lst[key]
             ]
+        # -- adding a table needs the last section's margins and page width --
+        if type(key) is int and key == -1:
+            body = self._document_elm.body
+            if body is not None:  # pyright: ignore[reportUnnecessaryComparison]
+                sectPr = body.trailing_sectPr
+                if sectPr is not None:
+                    return Section(sectPr, self._document_part)
         return Section(self._document_elm.sectPr_lst[key], self._document_part)
 
     def __iter__(self) -> Iterator[Section]:
