@@ -24,6 +24,13 @@ class DescribeBmp:
         Bmp__init__.assert_called_once_with(ANY, cx, cy, horz_dpi, vert_dpi)
         assert isinstance(bmp, Bmp)
 
+    def it_defaults_to_96_dpi_only_when_resolution_rounds_to_zero(self):
+        assert Bmp._dpi(0) == 96
+        assert Bmp._dpi(1) == 96
+        assert Bmp._dpi(19) == 96
+        assert Bmp._dpi(20) == 1
+        assert Bmp._dpi(7874) == 200
+
     def it_knows_its_content_type(self):
         bmp = Bmp(None, None, None, None)
         assert bmp.content_type == MIME_TYPE.BMP
