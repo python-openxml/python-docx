@@ -36,8 +36,5 @@ class Bmp(BaseImageHeader):
 
     @staticmethod
     def _dpi(px_per_meter):
-        """Return the integer pixels per inch from `px_per_meter`, defaulting to 96 if
-        `px_per_meter` is zero."""
-        if px_per_meter == 0:
-            return 96
-        return int(round(px_per_meter * 0.0254))
+        """Return integer DPI, falling back to 96 when the result rounds to zero."""
+        return round(px_per_meter * 0.0254) or 96
