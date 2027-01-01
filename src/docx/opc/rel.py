@@ -28,6 +28,11 @@ class Relationships(Dict[str, "_Relationship"]):
             self._target_parts_by_rId[rId] = target
         return rel
 
+    def clear(self) -> None:
+        """Drop relationships and their cached internal targets together."""
+        super().clear()
+        self._target_parts_by_rId.clear()
+
     def get_or_add(self, reltype: str, target_part: Part) -> _Relationship:
         """Return relationship of `reltype` to `target_part`, newly added if not already
         present in collection."""
