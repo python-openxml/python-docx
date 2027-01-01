@@ -231,11 +231,12 @@ class Document(ElementProxy):
 
     @property
     def _block_width(self) -> Length:
-        """A |Length| object specifying the space between margins in last section."""
-        section = self.sections[-1]
-        page_width = section.page_width or Inches(8.5)
-        left_margin = section.left_margin or Inches(1)
-        right_margin = section.right_margin or Inches(1)
+        """Space between margins in last section, or defaults if no sections exist."""
+        sections = self.sections
+        section = sections[-1] if sections else None
+        page_width = (section.page_width if section is not None else None) or Inches(8.5)
+        left_margin = (section.left_margin if section is not None else None) or Inches(1)
+        right_margin = (section.right_margin if section is not None else None) or Inches(1)
         return Emu(page_width - left_margin - right_margin)
 
     @property

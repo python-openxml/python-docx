@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
+from io import BytesIO
 from typing import cast
 
 import pytest
 
+from docx import Document as DocumentFactoryFn
 from docx.comments import Comment, Comments
 from docx.document import Document, _Body
 from docx.enum.section import WD_SECTION
@@ -19,7 +21,7 @@ from docx.parts.document import DocumentPart
 from docx.section import Section, Sections
 from docx.settings import Settings
 from docx.shape import InlineShape, InlineShapes
-from docx.shared import Length
+from docx.shared import Inches, Length
 from docx.styles.styles import Styles
 from docx.table import Table
 from docx.text.paragraph import Paragraph
@@ -177,6 +179,37 @@ class DescribeDocument:
         body_.add_table.assert_called_once_with(rows, cols, width)
         assert table == table_
         assert table.style == style
+
+    @pytest.mark.parametrize("section_count", [0, 1])
+    def it_can_add_a_table_without_section_dimensions(self, section_count: int):
+        document = DocumentFactoryFn()
+        document.add_paragraph("Existing content")
+        sectPr = document.element.body.sectPr
+        assert sectPr is not None
+        sectPr.clear()
+        if section_count == 0:
+            document.element.body.remove(sectPr)
+        source = BytesIO()
+        document.save(source)
+        source.seek(0)
+        document = DocumentFactoryFn(source)
+        section_xml = [sectPr.xml for sectPr in document.element.sectPr_lst]
+        assert len(document.sections) == section_count
+
+        table = document.add_table(rows=2, cols=2)
+        table.cell(0, 0).text = "Table content"
+        result = BytesIO()
+        document.save(result)
+        result.seek(0)
+        reopened = DocumentFactoryFn(result)
+
+        assert len(reopened.tables) == 1
+        assert len(reopened.tables[0].rows) == 2
+        assert [column.width for column in reopened.tables[0].columns] == [Inches(3.25)] * 2
+        assert reopened.tables[0].cell(0, 0).text == "Table content"
+        assert reopened.paragraphs[0].text == "Existing content"
+        assert len(reopened.sections) == section_count
+        assert [sectPr.xml for sectPr in reopened.element.sectPr_lst] == section_xml
 
     def it_can_save_the_document_to_a_file(self, document_part_: Mock):
         document = Document(cast(CT_Document, element("w:document")), document_part_)
