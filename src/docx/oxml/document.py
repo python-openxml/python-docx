@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, List
+from typing import TYPE_CHECKING, Callable, List, TypeVar
 
 from docx.oxml.section import CT_SectPr
 from docx.oxml.xmlchemy import BaseOxmlElement, ZeroOrMore, ZeroOrOne
@@ -10,6 +10,8 @@ from docx.oxml.xmlchemy import BaseOxmlElement, ZeroOrMore, ZeroOrOne
 if TYPE_CHECKING:
     from docx.oxml.table import CT_Tbl
     from docx.oxml.text.paragraph import CT_P
+
+_Block = TypeVar("_Block", "CT_P", "CT_Tbl")
 
 
 class CT_Document(BaseOxmlElement):
@@ -36,11 +38,10 @@ class CT_Body(BaseOxmlElement):
     """`w:body`, the container element for the main document story in `document.xml`."""
 
     add_p: Callable[[], CT_P]
+    add_tbl: Callable[[], CT_Tbl]
     get_or_add_sectPr: Callable[[], CT_SectPr]
     p_lst: List[CT_P]
     tbl_lst: List[CT_Tbl]
-
-    _insert_tbl: Callable[[CT_Tbl], CT_Tbl]
 
     p = ZeroOrMore("w:p", successors=("w:sectPr",))
     tbl = ZeroOrMore("w:tbl", successors=("w:sectPr",))
@@ -61,7 +62,9 @@ class CT_Body(BaseOxmlElement):
         and footers removed).
         """
         # ---get the sectPr at file-end, which controls last section (sections[-1])---
-        sentinel_sectPr = self.get_or_add_sectPr()
+        sentinel_sectPr = self.trailing_sectPr
+        if sentinel_sectPr is None:
+            sentinel_sectPr = self.get_or_add_sectPr()
         # ---add exact copy to new `w:p` element; that is now second-to last section---
         self.add_p().set_sectPr(sentinel_sectPr.clone())
         # ---remove any header or footer references from "new" last section---
@@ -86,3 +89,32 @@ class CT_Body(BaseOxmlElement):
         other "wrapper" element will not be included.
         """
         return self.xpath("./w:p | ./w:tbl")
+
+    @property
+    def trailing_sectPr(self) -> CT_SectPr | None:
+        """The final child element if it is a `w:sectPr`, otherwise |None|.
+
+        Look from the end to avoid scanning every block on each append. Skip trailing
+        XML comments and processing instructions, whose lxml tags are not strings.
+        """
+        try:
+            last = self[-1]
+        except IndexError:
+            return None
+        while last is not None and not isinstance(last.tag, str):
+            last = last.getprevious()
+        return last if isinstance(last, CT_SectPr) else None
+
+    def _insert_block(self, block: _Block) -> _Block:
+        """Insert a paragraph or table before the optional body-level `w:sectPr`."""
+        sectPr = self.trailing_sectPr
+        if sectPr is None:
+            # -- retain the usual insertion order even for an out-of-order `w:sectPr` --
+            sectPr = self.sectPr
+        if sectPr is None:
+            self.append(block)
+        else:
+            sectPr.addprevious(block)
+        return block
+
+    _insert_p = _insert_tbl = _insert_block

@@ -80,6 +80,36 @@ class DescribeSections:
         ]
         assert section_lst == [section_, section_, section_]
 
+    def it_accesses_the_final_section_without_collecting_all_sections(
+        self, request: FixtureRequest, document_part_: Mock
+    ):
+        document_elm = cast(
+            CT_Document, element("w:document/w:body/(w:p/w:pPr/w:sectPr, w:sectPr)")
+        )
+        sections = Sections(document_elm, document_part_)
+        sectPr_lst = property_mock(
+            request, CT_Document, "sectPr_lst", return_value=document_elm.sectPr_lst
+        )
+
+        assert sections[-1]._sectPr is document_elm.body.sectPr
+        sectPr_lst.assert_not_called()
+
+    def it_falls_back_to_the_last_paragraph_section_without_a_body_sectPr(
+        self, document_part_: Mock
+    ):
+        document_elm = cast(CT_Document, element("w:document/w:body/(w:p/w:pPr/w:sectPr, w:p)"))
+        sections = Sections(document_elm, document_part_)
+
+        assert sections[-1]._sectPr is document_elm.sectPr_lst[0]
+
+    @pytest.mark.parametrize("cxml", ["w:document", "w:document/w:body/w:p"])
+    def it_raises_index_error_when_there_is_no_last_section(self, cxml: str, document_part_: Mock):
+        document_elm = cast(CT_Document, element(cxml))
+        sections = Sections(document_elm, document_part_)
+
+        with pytest.raises(IndexError):
+            sections[-1]
+
     def it_can_access_its_Section_instances_by_slice(
         self, Section_: Mock, section_: Mock, document_part_: Mock
     ):
