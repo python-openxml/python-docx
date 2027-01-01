@@ -38,6 +38,26 @@ class Document(ElementProxy):
         self._part = part
         self.__body = None
 
+    def __enter__(self) -> Document:
+        if self._part.package.closed:
+            raise ValueError("Cannot reopen a closed document")
+        return self
+
+    def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """Break package cycles when finished with this document.
+
+        Save first if needed. Discard all proxies for this package after closing.
+        Caller-owned streams stay open. Drop remaining references to release
+        their XML trees. Repeated calls are harmless.
+        """
+        self.__body = None
+        # The cached InlineShapes proxy points back to the document part.
+        vars(self._part).pop("inline_shapes", None)
+        self._part.package.close()
+
     def add_comment(
         self,
         runs: Run | Sequence[Run],

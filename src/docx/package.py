@@ -15,6 +15,19 @@ from docx.shared import lazyproperty
 class Package(OpcPackage):
     """Customizations specific to a WordprocessingML package."""
 
+    closed = False
+
+    def close(self) -> None:
+        """Disconnect the relationship graph, including shared image targets."""
+        if self.closed:
+            return
+        parts = self.parts
+        self.closed = True
+        self.rels.clear()
+        for part in parts:
+            part.rels.clear()
+        self.image_parts.clear()
+
     def after_unmarshal(self):
         """Called by loading code after all parts and relationships have been loaded.
 
@@ -29,6 +42,12 @@ class Package(OpcPackage):
         collection.
         """
         return self.image_parts.get_or_add_image_part(image_descriptor)
+
+    def save(self, pkg_file: str | IO[bytes]) -> None:
+        """Never serialize a package after its relationships have been discarded."""
+        if self.closed:
+            raise ValueError("Cannot save a closed document")
+        super().save(pkg_file)
 
     @lazyproperty
     def image_parts(self) -> ImageParts:
@@ -61,6 +80,9 @@ class ImageParts:
 
     def __len__(self):
         return self._image_parts.__len__()
+
+    def clear(self) -> None:
+        self._image_parts.clear()
 
     def append(self, item: ImagePart):
         self._image_parts.append(item)

@@ -70,7 +70,7 @@ class OpcPackage:
         """Generate exactly one reference to each of the parts in the package by
         performing a depth-first traversal of the rels graph."""
 
-        def walk_parts(source, visited=[]):
+        def walk_parts(source, visited):
             for rel in source.rels.values():
                 if rel.is_external:
                     continue
@@ -83,7 +83,7 @@ class OpcPackage:
                 for part in walk_parts(new_source, visited):
                     yield part
 
-        for part in walk_parts(self):
+        for part in walk_parts(self, []):
             yield part
 
     def load_rel(self, reltype: str, target: Part | str, rId: str, is_external: bool = False):
