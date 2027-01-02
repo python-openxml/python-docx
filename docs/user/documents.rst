@@ -61,6 +61,28 @@ Things to note:
   what you intend.
 
 
+Reading paragraphs and tables in order
+--------------------------------------
+
+If you need to know which paragraph comes before a table, use
+``document.iter_inner_content()``. It yields paragraphs and tables together
+in the order they appear in the document body::
+
+    from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+    
+    document = Document('report.docx')
+    for block in document.iter_inner_content():
+        if isinstance(block, Paragraph):
+            print(block.text)
+        elif isinstance(block, Table):
+            print(len(block.rows), 'rows')
+
+This loop visits only top-level blocks. To read the paragraphs and nested
+tables inside a particular table cell, use ``cell.iter_inner_content()``.
+
+
 Opening a 'file-like' document
 ------------------------------
 
